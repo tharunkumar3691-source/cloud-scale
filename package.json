@@ -1,0 +1,8 @@
+{
+  "name": "cloud-scale",
+  "private": true,
+  "description": "Cloud Scale Specs Lens. Node is only used for CloudMath unit tests.",
+  "scripts": {
+    "test": "node --test tests/cloudmath.test.mjs"
+  }
+}

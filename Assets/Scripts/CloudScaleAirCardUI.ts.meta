@@ -1,0 +1,63 @@
+- !<AssetImportMetadata/fe630994-de31-4b31-9e91-238b82957b87>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> d41504f7-7d82-4a0a-8051-b4ae8e19dcd8
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> d41504f7-7d82-4a0a-8051-b4ae8e19dcd8
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 46c800e1-78d7-4fe4-acc0-a593c863031d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/46c800e1-78d7-4fe4-acc0-a593c863031d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ce1b4950-64e6-4bce-8e0e-8e7b9aa40188
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accentColor: false
+    cardHeight: false
+    cardWidth: false
+    idleOpacity: false
+    sliderHeight: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cardWidth: !<float> 25.000000
+      cardHeight: !<float> 18.000000
+      sliderHeight: 3.600000
+      idleOpacity: 0.550000
+      accentColor: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CloudScaleAirCardUI – air card + Cloud Journal</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float cardWidth = 25 {"hint":"Card width in cm", "widget":"slider", "min":18, "max":36, "step":0.5}'
+    - '// @input float cardHeight = 18 {"hint":"Card height in cm", "widget":"slider", "min":12, "max":28, "step":0.5}'
+    - '// @input float sliderHeight = 3.6 {"hint":"Slider height in cm (targets at least 4 cm at 1 m → 3.6 cm at 90 cm)", "widget":"slider", "min":1.5, "max":5, "step":0.1}'
+    - '// @input float idleOpacity = 0.55 {"hint":"Text opacity when the card is not looked at", "widget":"slider", "min":0.2, "max":1, "step":0.05}'
+    - '// @input vec4 accentColor = "{0.55, 0.82, 1.0, 1.0}" {"hint":"Accent colour for the air line", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'

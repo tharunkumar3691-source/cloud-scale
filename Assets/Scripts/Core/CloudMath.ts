@@ -1,0 +1,417 @@
+/**
+ * CloudMath — all of Cloud Scale's science in plain TypeScript.
+ *
+ * No Lens Studio imports: this same file runs inside the Lens and in Node
+ * unit tests (tests/cloudmath.test.mjs). Only erasable TypeScript syntax is
+ * used (no enums / namespaces) so Node's type stripping can run it directly.
+ *
+ * Units: metres, kilograms, degrees, unless a name says otherwise.
+ * Vectors are plain {x, y, z} objects in any consistent unit (the Lens passes
+ * centimetres); only their directions matter for the angle maths.
+ */
+
+export interface Vec3Like {
+  x: number;
+  y: number;
+  z: number;
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+/** Espy's rule: metres of cloud base per °C of dew-point spread. */
+export const ESPY_M_PER_DEG_C = 125;
+/** Marks below this elevation are refused. */
+export const MIN_ELEVATION_DEG = 3;
+export const TOO_LOW_MESSAGE = "Too close to the horizon to measure";
+/** Thickness never goes below this. */
+export const MIN_THICKNESS_M = 100;
+/** One adult elephant (default). */
+export const ELEPHANT_KG = 5000;
+/** The preview sky shows clouds at 1/25 of real distance and size. */
+export const PREVIEW_SCALE = 1 / 25;
+/** Sample air for the demo (stand-in for a live weather service). */
+export const SAMPLE_AIR_C = 29;
+export const SAMPLE_DEW_POINT_C = 21;
+/** Slider ranges from the brief. */
+export const AIR_MIN_C = 10;
+export const AIR_MAX_C = 40;
+export const DEW_MIN_C = 0;
+export const DEW_MAX_C = 30;
+/** The measuring glass magnifies the water level so it can be seen. */
+export const GLASS_MAGNIFICATION = 100;
+
+export type CloudType = "fair" | "towering" | "storm";
+
+/** Liquid water content in g/m³ per cloud type. */
+export const LWC_G_PER_M3: { [k in CloudType]: number } = {
+  fair: 0.5, // USGS / NCAR estimate
+  towering: 1.0, // default
+  storm: 2.0, // default
+};
+
+export const CLOUD_TYPE_LABEL: { [k in CloudType]: string } = {
+  fair: "Fair-weather cumulus",
+  towering: "Towering cumulus",
+  storm: "Storm cloud",
+};
+
+export const WHY_IT_FLOATS =
+  "Its droplets are about 0.01 mm across and fall only about 1 cm per second, slower than the air rising under the cloud.";
+
+export const HOW_IT_WORKS =
+  "Cloud floor = 125 m × (air − dew point), Espy's rule. Good for cumulus, less accurate for layered clouds.";
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+const DEG = Math.PI / 180;
+
+export function degToRad(d: number): number {
+  return d * DEG;
+}
+
+export function radToDeg(r: number): number {
+  return r / DEG;
+}
+
+export function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+function length(v: Vec3Like): number {
+  return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+export function sub(a: Vec3Like, b: Vec3Like): Vec3Like {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+}
+
+// ---------------------------------------------------------------------------
+// 1. Air → cloud floor
+// ---------------------------------------------------------------------------
+
+/** Air temperature clamped to the slider range. */
+export function clampAir(airC: number): number {
+  return clamp(airC, AIR_MIN_C, AIR_MAX_C);
+}
+
+/** Dew point clamped to its slider range and never above the air temperature. */
+export function clampDewPoint(airC: number, dewC: number): number {
+  return Math.min(clamp(dewC, DEW_MIN_C, DEW_MAX_C), airC);
+}
+
+/** Espy's rule: base_m = 125 × (T − Td). Dew point is clamped to ≤ T first. */
+export function cloudBaseM(airC: number, dewC: number): number {
+  const td = Math.min(dewC, airC);
+  return ESPY_M_PER_DEG_C * (airC - td);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Angles from the eye
+// ---------------------------------------------------------------------------
+
+/** Elevation (degrees above the horizon, +Y up) of a direction vector. */
+export function elevationDeg(dir: Vec3Like): number {
+  const len = length(dir);
+  if (len === 0) return 0;
+  return radToDeg(Math.asin(clamp(dir.y / len, -1, 1)));
+}
+
+/** Elevation of `point` as seen from `eye`. */
+export function elevationFromEye(eye: Vec3Like, point: Vec3Like): number {
+  return elevationDeg(sub(point, eye));
+}
+
+/** Angle in degrees between two direction vectors. */
+export function angleBetweenDeg(a: Vec3Like, b: Vec3Like): number {
+  const la = length(a);
+  const lb = length(b);
+  if (la === 0 || lb === 0) return 0;
+  const c = (a.x * b.x + a.y * b.y + a.z * b.z) / (la * lb);
+  return radToDeg(Math.acos(clamp(c, -1, 1)));
+}
+
+// ---------------------------------------------------------------------------
+// 2–4. Distance, width, top
+// ---------------------------------------------------------------------------
+
+export interface DistanceResult {
+  ok: boolean;
+  reason?: string;
+  elevationDeg: number;
+  /** Horizontal distance d = base / tan(e). */
+  horizontalM: number;
+  /** Slant distance D = base / sin(e). */
+  slantM: number;
+}
+
+export function distanceFromBase(baseM: number, elevDeg: number): DistanceResult {
+  if (!(elevDeg >= MIN_ELEVATION_DEG)) {
+    return { ok: false, reason: TOO_LOW_MESSAGE, elevationDeg: elevDeg, horizontalM: NaN, slantM: NaN };
+  }
+  const e = degToRad(elevDeg);
+  return {
+    ok: true,
+    elevationDeg: elevDeg,
+    horizontalM: baseM / Math.tan(e),
+    slantM: baseM / Math.sin(e),
+  };
+}
+
+/** W = 2 × D × tan(θ / 2). */
+export function widthM(slantM: number, thetaDeg: number): number {
+  return 2 * slantM * Math.tan(degToRad(thetaDeg) / 2);
+}
+
+/** top_m = d × tan(e_top). */
+export function topM(horizontalM: number, topElevDeg: number): number {
+  return horizontalM * Math.tan(degToRad(topElevDeg));
+}
+
+/** thickness = top − base, never below 100 m. */
+export function thicknessM(top: number, baseM: number): number {
+  return Math.max(MIN_THICKNESS_M, top - baseM);
+}
+
+// ---------------------------------------------------------------------------
+// 5–8. Volume, water, elephants, rain
+// ---------------------------------------------------------------------------
+
+/** Ellipsoid as deep as it is wide: V = (π / 6) × W × W × thickness (m³). */
+export function volumeM3(width: number, thickness: number): number {
+  return (Math.PI / 6) * width * width * thickness;
+}
+
+/** Water mass in kg: LWC (g/m³) × V / 1000. */
+export function waterKg(volume: number, type: CloudType): number {
+  return (LWC_G_PER_M3[type] * volume) / 1000;
+}
+
+/** Real clouds vary: show half to double. */
+export function waterRangeKg(volume: number, type: CloudType): { low: number; high: number } {
+  const m = waterKg(volume, type);
+  return { low: m / 2, high: m * 2 };
+}
+
+export function elephants(massKg: number): number {
+  return Math.round(massKg / ELEPHANT_KG);
+}
+
+/** rain_mm = LWC (g/m³) × thickness (m) / 1000. */
+export function rainMm(type: CloudType, thickness: number): number {
+  return (LWC_G_PER_M3[type] * thickness) / 1000;
+}
+
+/** Height of the shown water column in the glass, in cm, magnified ×100. */
+export function glassLevelCm(rain: number, glassHeightCm: number = 20): number {
+  // rain mm × 100 = shown mm; / 10 = cm
+  return clamp((rain * GLASS_MAGNIFICATION) / 10, 0, glassHeightCm);
+}
+
+// ---------------------------------------------------------------------------
+// The whole measurement, from up to four marks
+// ---------------------------------------------------------------------------
+
+export type MarkKind = "base" | "left" | "right" | "top";
+export const MARK_ORDER: MarkKind[] = ["base", "left", "right", "top"];
+
+export const NEXT_PROMPT: { [k in MarkKind]: string } = {
+  base: "Next: pinch the flat bottom of a cloud",
+  left: "Next: pinch the left edge",
+  right: "Next: pinch the right edge",
+  top: "Next: pinch the top",
+};
+
+export interface Marks {
+  /** Directions from the eye (hit point − eye). Missing marks are undefined. */
+  base?: Vec3Like;
+  left?: Vec3Like;
+  right?: Vec3Like;
+  top?: Vec3Like;
+}
+
+export interface Measurement {
+  ok: boolean;
+  reason?: string;
+  marksDone: number;
+  next?: MarkKind;
+  baseM: number;
+  elevationDeg?: number;
+  horizontalM?: number;
+  slantM?: number;
+  widthM?: number;
+  topM?: number;
+  thicknessM?: number;
+  volumeM3?: number;
+  type: CloudType;
+  waterKg?: number;
+  waterLowKg?: number;
+  waterHighKg?: number;
+  elephants?: number;
+  rainMm?: number;
+}
+
+export function nextMark(marks: Marks): MarkKind | undefined {
+  for (const k of MARK_ORDER) {
+    if (!marks[k]) return k;
+  }
+  return undefined;
+}
+
+export function countMarks(marks: Marks): number {
+  return MARK_ORDER.filter((k) => !!marks[k]).length;
+}
+
+/**
+ * Compute everything the result card shows from whatever marks exist.
+ * `baseM` comes from the air (Espy's rule); marks only supply angles.
+ */
+export function measure(marks: Marks, baseM: number, type: CloudType): Measurement {
+  const out: Measurement = {
+    ok: true,
+    marksDone: countMarks(marks),
+    next: nextMark(marks),
+    baseM,
+    type,
+  };
+  if (!marks.base) return out;
+
+  const e = elevationDeg(marks.base);
+  const dist = distanceFromBase(baseM, e);
+  out.elevationDeg = e;
+  if (!dist.ok) {
+    out.ok = false;
+    out.reason = dist.reason;
+    return out;
+  }
+  out.horizontalM = dist.horizontalM;
+  out.slantM = dist.slantM;
+
+  if (marks.left && marks.right) {
+    out.widthM = widthM(dist.slantM, angleBetweenDeg(marks.left, marks.right));
+  }
+  if (marks.top) {
+    out.topM = topM(dist.horizontalM, elevationDeg(marks.top));
+    out.thicknessM = thicknessM(out.topM, baseM);
+  }
+  if (out.widthM !== undefined && out.thicknessM !== undefined) {
+    out.volumeM3 = volumeM3(out.widthM, out.thicknessM);
+    out.waterKg = waterKg(out.volumeM3, type);
+    const r = waterRangeKg(out.volumeM3, type);
+    out.waterLowKg = r.low;
+    out.waterHighKg = r.high;
+    out.elephants = elephants(out.waterKg);
+    out.rainMm = rainMm(type, out.thicknessM);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Formatting (shared by the card, the journal and the tests)
+// ---------------------------------------------------------------------------
+
+function groupThousands(n: number): string {
+  const s = Math.round(n).toString();
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** 1000 → "1,000 m"; 3500 → "3.5 km". */
+export function formatLength(m: number): string {
+  if (!isFinite(m)) return "–";
+  if (Math.abs(m) >= 2000) return (m / 1000).toFixed(1) + " km";
+  if (Math.abs(m) >= 1000) return (m / 1000).toFixed(2) + " km";
+  return groupThousands(m) + " m";
+}
+
+/** Height always in metres: "1,000 m". */
+export function formatHeight(m: number): string {
+  return groupThousands(m) + " m";
+}
+
+/** 301,600 kg → "302 t"; ≥10,000 t → "12,000 t". */
+export function formatTonnes(kg: number): string {
+  const t = kg / 1000;
+  if (t >= 100) return groupThousands(t) + " t";
+  if (t >= 10) return t.toFixed(0) + " t";
+  return t.toFixed(1) + " t";
+}
+
+export function formatRain(mm: number): string {
+  return mm < 10 ? mm.toFixed(1) + " mm" : mm.toFixed(0) + " mm";
+}
+
+export function formatTemp(c: number): string {
+  return Math.round(c) + " °C";
+}
+
+/** "Air 29 °C · dew point 21 °C → cloud floor 1,000 m" */
+export function airLine(airC: number, dewC: number): string {
+  return (
+    "Air " + formatTemp(airC) + " · dew point " + formatTemp(dewC) + " → cloud floor " + formatHeight(cloudBaseM(airC, dewC))
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Preview sky stand-in: real clouds placed at 1/25 scale along true directions
+// ---------------------------------------------------------------------------
+
+export interface CloudSpec {
+  id: string;
+  label: string;
+  /** Degrees, positive = to the right of straight ahead. */
+  azimuthDeg: number;
+  baseM: number;
+  horizontalM: number;
+  widthM: number;
+  thicknessM: number;
+  type: CloudType;
+}
+
+export const PREVIEW_CLOUDS: CloudSpec[] = [
+  { id: "A", label: "Cloud A", azimuthDeg: 0, baseM: 1000, horizontalM: 3500, widthM: 1200, thicknessM: 800, type: "fair" },
+  { id: "B", label: "Cloud B", azimuthDeg: 30, baseM: 1000, horizontalM: 6000, widthM: 2000, thicknessM: 2500, type: "towering" },
+  { id: "C", label: "Cloud C", azimuthDeg: -35, baseM: 1000, horizontalM: 2500, widthM: 600, thicknessM: 400, type: "fair" },
+];
+
+export interface CloudLayoutCm {
+  /** Centre of the flat bottom. */
+  baseCenter: Vec3Like;
+  /** Ends of the flat bottom, perpendicular to the view direction. */
+  leftEdge: Vec3Like;
+  rightEdge: Vec3Like;
+  /** Highest point, above the base centre. */
+  top: Vec3Like;
+  /** Size of a flat-bottomed dome: diameter (x/z) and height (y), cm. */
+  diameterCm: number;
+  heightCm: number;
+  /** Yaw (degrees about +Y) that turns −Z toward the cloud. */
+  yawDeg: number;
+}
+
+/**
+ * Eye-relative positions (cm, Lens axes: +X right, +Y up, −Z ahead) of the
+ * key points of a preview cloud at the given scale. Add the eye position at
+ * runtime so angles from the eye match the real cloud exactly.
+ */
+export function previewCloudLayout(c: CloudSpec, scale: number = PREVIEW_SCALE): CloudLayoutCm {
+  const a = degToRad(c.azimuthDeg);
+  const fwd = { x: Math.sin(a), z: -Math.cos(a) }; // horizontal direction to the cloud
+  const right = { x: Math.cos(a), z: Math.sin(a) }; // perpendicular, to the viewer's right
+  const s = scale * 100; // metres → preview cm
+  const r = c.horizontalM * s;
+  const y = c.baseM * s;
+  const half = (c.widthM / 2) * s;
+  const center = { x: fwd.x * r, y, z: fwd.z * r };
+  return {
+    baseCenter: center,
+    leftEdge: { x: center.x - right.x * half, y, z: center.z - right.z * half },
+    rightEdge: { x: center.x + right.x * half, y, z: center.z + right.z * half },
+    top: { x: center.x, y: y + c.thicknessM * s, z: center.z },
+    diameterCm: c.widthM * s,
+    heightCm: c.thicknessM * s,
+    yawDeg: -c.azimuthDeg,
+  };
+}

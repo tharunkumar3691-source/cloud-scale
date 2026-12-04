@@ -1,0 +1,287 @@
+/**
+ * CloudScaleResultCardUI — the Result card (UIKit), about 30 × 26 cm at 110 cm.
+ *
+ * Owns: a BackPlate + FlexLayout column with the title, the numbers
+ * (ResultCardText), the next-step prompt (NextPromptText), the fact lines
+ * (FactText) and two rows of big UIKit Buttons: UndoButton, RainButton,
+ * SaveButton and the cloud-type toggles FairButton, ToweringButton, StormButton.
+ * Passive view: the controller pushes text via setContent() and the selected
+ * type via setSelectedType(); user intent leaves through the Event emitters.
+ * Must not: hold session state or compute anything.
+ */
+import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import {BackPlate} from "UIKit.lspkg/Scripts/BackPlate"
+import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
+import {TextAlignment} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
+import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
+import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
+import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
+import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
+import {CloudType} from "./Core/CloudMath"
+import {makeText} from "./CloudScaleUIText"
+
+const CONTENT_Z = 0.6
+
+@component
+export class CloudScaleResultCardUI extends BaseScriptComponent {
+  @ui.label('<span style="color: #60A5FA;">CloudScaleResultCardUI – result card</span>')
+  @ui.separator
+  @ui.group_start("Settings")
+  @input
+  @hint("Card width in cm")
+  @widget(new SliderWidget(20, 40, 0.5))
+  cardWidth: number = 30
+
+  @input
+  @hint("Card height in cm")
+  @widget(new SliderWidget(15, 32, 0.5))
+  cardHeight: number = 27
+
+  @input
+  @hint("Button height in cm (targets should be at least 4 cm at 1 m → 4.4 cm at 110 cm)")
+  @widget(new SliderWidget(3, 6, 0.1))
+  buttonHeight: number = 4.4
+
+  @input
+  @hint("Label size on the buttons")
+  @widget(new SliderWidget(24, 48, 1))
+  buttonTextSize: number = 34
+
+  @input("vec4", "{0.75, 0.88, 1.0, 1.0}")
+  @hint("Colour of the next-step prompt")
+  @widget(new ColorWidget())
+  promptColor: vec4 = new vec4(0.75, 0.88, 1.0, 1.0)
+  @ui.group_end
+
+  private readonly undoEvent = new Event<void>()
+  private readonly rainEvent = new Event<void>()
+  private readonly saveEvent = new Event<void>()
+  private readonly typeEvent = new Event<CloudType>()
+  readonly onUndo: PublicApi<void> = this.undoEvent.publicApi()
+  readonly onRainItOut: PublicApi<void> = this.rainEvent.publicApi()
+  readonly onSave: PublicApi<void> = this.saveEvent.publicApi()
+  readonly onTypeChosen: PublicApi<CloudType> = this.typeEvent.publicApi()
+
+  private titleText!: Text
+  private bodyText!: Text
+  private promptText!: Text
+  private factText!: Text
+  private typeButtons: {[k in CloudType]?: Button} = {}
+  private selectedType: CloudType = "fair"
+  private syncing = false
+
+  onAwake(): void {
+    this.armReady()
+    this.sceneObject.createComponent("Component.Canvas")
+    const plateSo = global.scene.createSceneObject("CardPlate")
+    plateSo.setParent(this.sceneObject)
+    const plate = plateSo.createComponent(BackPlate.getTypeName()) as BackPlate
+    plate.size = new vec2(this.cardWidth, this.cardHeight)
+    plate.style = "simple" // flat, even plate: gradients read as uneven haze on the additive display
+
+    const content = global.scene.createSceneObject("Content")
+    content.setParent(this.sceneObject)
+    content.getTransform().setLocalPosition(new vec3(0, 0, CONTENT_Z))
+    const pad = 1.0
+    const innerW = this.cardWidth - pad * 2
+    const col = this.makeFlex(content, FlexDirection.Column, this.cardWidth, this.cardHeight, 0.3, pad)
+
+    this.titleText = this.flexText(col, "ResultTitleText", "Cloud measurement", "Subheadline", innerW, 1.4, "left")
+    // Height budget (cm): 1.4 + 8.0 + 1.3 + 3.6 + 2 × buttonHeight + 5 gaps × 0.3 must fit cardHeight − 2 × pad.
+    this.bodyText = this.flexText(col, "ResultCardText", "", "Body", innerW, 8.0, "left", true)
+    this.promptText = this.flexText(col, "NextPromptText", "", "Callout", innerW, 1.3, "left")
+    this.promptText.textFill.color = this.promptColor
+    this.factText = this.flexText(col, "FactText", "", "Caption", innerW, 3.6, "left", true)
+    this.factText.size = 30
+    this.factText.textFill.color = new vec4(1, 1, 1, 0.7)
+
+    const bw = (innerW - 2 * 0.6) / 3
+    const row1 = this.flexRow(col, "ActionRow", innerW, this.buttonHeight)
+    this.addButton(row1, "UndoButton", "Undo last mark", bw, false, () => this.undoEvent.invoke())
+    this.addButton(row1, "RainButton", "Rain it out", bw, false, () => this.rainEvent.invoke())
+    this.addButton(row1, "SaveButton", "Save to journal", bw, false, () => this.saveEvent.invoke())
+    const row2 = this.flexRow(col, "TypeRow", innerW, this.buttonHeight)
+    this.typeButtons.fair = this.addButton(row2, "FairButton", "Fair-weather", bw, true, () => this.chooseType("fair"))
+    this.typeButtons.towering = this.addButton(row2, "ToweringButton", "Towering", bw, true, () => this.chooseType("towering"))
+    this.typeButtons.storm = this.addButton(row2, "StormButton", "Storm", bw, true, () => this.chooseType("storm"))
+    for (const k of Object.keys(this.typeButtons) as CloudType[]) {
+      const b = this.typeButtons[k]!
+      b.onInitialized.add(() => this.syncTypeButtons())
+    }
+  }
+
+  // ---------------------------------------------------------------- public API
+
+  setContent(title: string, body: string, prompt: string, facts: string): void {
+    if (this.titleText) this.titleText.text = title
+    if (this.bodyText) this.bodyText.text = body
+    if (this.promptText) this.promptText.text = prompt
+    if (this.factText) this.factText.text = facts
+  }
+
+  setSelectedType(type: CloudType): void {
+    this.selectedType = type
+    this.syncTypeButtons()
+  }
+
+  /**
+   * Shows or hides the card. Hiding is deferred until the UIKit elements have
+   * initialized (a SceneObject disabled before OnStart never initializes its Buttons).
+   */
+  setVisible(visible: boolean): void {
+    this.wantVisible = visible
+    if (this.ready) this.sceneObject.enabled = visible
+  }
+
+  get isVisible(): boolean {
+    return this.wantVisible
+  }
+
+  private wantVisible = true
+  private ready = false
+
+  private armReady(): void {
+    this.createEvent("OnStartEvent").bind(() => {
+      const d = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+      d.bind(() => {
+        this.ready = true
+        this.sceneObject.enabled = this.wantVisible
+      })
+      d.reset(0.15)
+    })
+  }
+
+  get resultText(): string {
+    return this.bodyText ? this.bodyText.text : ""
+  }
+
+  get promptString(): string {
+    return this.promptText ? this.promptText.text : ""
+  }
+
+  // ---------------------------------------------------------------- building
+
+  private chooseType(type: CloudType): void {
+    if (this.syncing) return
+    this.typeEvent.invoke(type)
+    // The pressed toggle flips itself; re-sync on the next frame so exactly one stays on.
+    const d = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    d.bind(() => this.syncTypeButtons())
+    d.reset(0)
+  }
+
+  private syncTypeButtons(): void {
+    this.syncing = true
+    for (const k of Object.keys(this.typeButtons) as CloudType[]) {
+      const b = this.typeButtons[k]
+      if (b && b.initialized) {
+        const want = k === this.selectedType
+        if (b.isOn !== want) b.isOn = want
+      }
+    }
+    this.syncing = false
+  }
+
+  private makeFlex(host: SceneObject, dir: FlexDirection, w: number, h: number, gap: number, pad: number): SceneObject {
+    const so = global.scene.createSceneObject(dir === FlexDirection.Column ? "Column" : "Row")
+    so.setParent(host)
+    const flex = so.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    flex.onInitialized.add(() => {
+      flex.width = w
+      flex.height = h
+      flex.direction = dir
+      if (dir === FlexDirection.Column) flex.rowGap = gap
+      else flex.columnGap = gap
+      flex.paddingTop = pad
+      flex.paddingBottom = pad
+      flex.paddingLeft = pad
+      flex.paddingRight = pad
+      flex.justifyContent = dir === FlexDirection.Column ? FlexJustify.Start : FlexJustify.SpaceBetween
+      flex.alignItems = FlexAlign.Center
+    })
+    return so
+  }
+
+  private flexRow(col: SceneObject, name: string, w: number, h: number): SceneObject {
+    const so = global.scene.createSceneObject(name)
+    so.setParent(col)
+    const item = so.createComponent(FlexItem.getTypeName()) as FlexItem
+    item.overrideWidth = w
+    item.overrideHeight = h
+    const flex = so.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    flex.onInitialized.add(() => {
+      flex.width = w
+      flex.height = h
+      flex.direction = FlexDirection.Row
+      flex.columnGap = 0.6
+      flex.justifyContent = FlexJustify.SpaceBetween
+      flex.alignItems = FlexAlign.Center
+    })
+    return so
+  }
+
+  private flexText(
+    col: SceneObject,
+    name: string,
+    text: string,
+    role: "Subheadline" | "Body" | "Callout" | "Caption",
+    w: number,
+    h: number,
+    align: "left" | "center",
+    wrap: boolean = false
+  ): Text {
+    const t = makeText(col, name, text, {role, widthCm: w, heightCm: h, align, valign: "top", wrap})
+    const item = t.getSceneObject().createComponent(FlexItem.getTypeName()) as FlexItem
+    item.overrideWidth = w
+    item.overrideHeight = h
+    return t
+  }
+
+  private addButton(row: SceneObject, name: string, label: string, w: number, toggle: boolean, onPress: () => void): Button {
+    const so = global.scene.createSceneObject(name)
+    so.setParent(row)
+    const btn = so.createComponent(Button.getTypeName()) as Button
+    btn.setTheme("System 3.0", toggle ? "Secondary" : "Primary")
+    btn.size = new vec3(w, this.buttonHeight, 1)
+    addContentToElement(so, {text: label, textAlignment: TextAlignment.Center, textSize: this.buttonTextSize})
+    if (toggle) btn.setIsToggleable(true)
+    const item = so.createComponent(FlexItem.getTypeName()) as FlexItem
+    item.overrideWidth = w
+    item.overrideHeight = this.buttonHeight
+    btn.onInitialized.add(() => flattenButtonFaces(btn))
+    btn.onTriggerUp.add(() => onPress())
+    return btn
+  }
+}
+
+// Flat fills per state (light on purpose: dark reads as see-through on the additive display).
+const FACE_IDLE = new vec4(0.36, 0.42, 0.52, 1)
+const FACE_HOVER = new vec4(0.46, 0.53, 0.65, 1)
+const FACE_PRESSED = new vec4(0.55, 0.64, 0.78, 1)
+const FACE_ON = new vec4(0.3, 0.52, 0.86, 1)
+const FACE_ON_HOVER = new vec4(0.38, 0.6, 0.94, 1)
+/**
+ * Gives a Button flat, borderless faces. In the Lens Studio 5.25 preview the bordered
+ * squircle material ("full" variant, also the Prism material) drops every pixel at
+ * world x < 0, so buttons lost their faces whenever the card sat left of the start
+ * position. Without a border UIKit binds the lean "solid" variant (the one BackPlate
+ * uses), which renders everywhere. Flat fills also read better on the additive display.
+ */
+function flattenButtonFaces(btn: Button): void {
+  const visual = btn.visual as any
+  if (!visual || !visual.visualStates) return
+  const states: Map<string, any> = visual.visualStates
+  states.forEach((state: any, name: string) => {
+    const n = String(name).toLowerCase()
+    let face = FACE_IDLE
+    if (n.indexOf("toggled") >= 0) face = n.indexOf("hover") >= 0 ? FACE_ON_HOVER : n.indexOf("trigger") >= 0 ? FACE_PRESSED : FACE_ON
+    else if (n.indexOf("hover") >= 0) face = FACE_HOVER
+    else if (n.indexOf("trigger") >= 0) face = FACE_PRESSED
+    state.baseType = "Color"
+    state.baseColor = face
+    state.baseGradient = undefined
+    state.hasBorder = false
+  })
+  visual.baseType = "Color"
+  if (typeof visual.applyRoundedRectangleState === "function") visual.applyRoundedRectangleState(true)
+}

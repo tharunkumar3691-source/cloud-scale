@@ -1,0 +1,72 @@
+- !<AssetImportMetadata/8262a27d-ece0-460f-957a-0b563622bf3c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 192e489e-e916-41b8-8824-29d39de4d7cb
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 192e489e-e916-41b8-8824-29d39de4d7cb
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> e9452483-3aef-4fe2-8312-0fa566e5dd70
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/e9452483-3aef-4fe2-8312-0fa566e5dd70>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 4e23c153-3edf-425a-95d6-3669c0187fb5
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    cloudA: false
+    cloudB: false
+    cloudC: false
+    cloudMaterial: false
+    colliderPadding: false
+    debugColliders: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cloudA: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cloudB: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cloudC: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      colliderPadding: 0.040000
+      debugColliders: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CloudScalePreviewSky – stand-in sky (clouds at 1/25 scale)</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject camera {"hint":"The world camera (eye). The sky is anchored to its world position at start."}'
+    - '// @input SceneObject cloudA {"hint":"Authored root for cloud A (fair-weather cumulus, straight ahead)"}'
+    - '// @input SceneObject cloudB {"hint":"Authored root for cloud B (towering cumulus, 30° right)"}'
+    - '// @input SceneObject cloudC {"hint":"Authored root for cloud C (small cumulus, 35° left)"}'
+    - '// @input Asset.Material cloudMaterial {"hint":"Vertex-colour unlit material used for the cloud domes"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float colliderPadding = 0.04 {"hint":"Collider padding around each dome (fraction). Only the ray direction is used for maths, so padding never biases results.", "widget":"slider", "min":0, "max":0.1, "step":0.01}'
+    - '// @input bool debugColliders {"hint":"Show the colliders as wireframes (debug)."}'
+    - '// @ui {"widget":"group_end"}'

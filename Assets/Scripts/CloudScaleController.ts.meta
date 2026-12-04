@@ -1,0 +1,117 @@
+- !<AssetImportMetadata/8bb6a021-c8d1-43ea-9a80-fc9680c2e19f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1c59ba80-5ba8-45bc-a090-eadbc3581187
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1c59ba80-5ba8-45bc-a090-eadbc3581187
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4b40230d-86e9-4c5a-a1db-0ed0e23a7477
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4b40230d-86e9-4c5a-a1db-0ed0e23a7477>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0fda749b-233e-461c-8e15-2b3a071fc142
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    airBelowDeg: false
+    airCard: false
+    airDistance: false
+    airLeftDeg: false
+    arrow: false
+    audio: false
+    camera: false
+    cardBelowDeg: false
+    cardDistance: false
+    floorAnchor: false
+    floorGrid: false
+    glass: false
+    glassBelowDeg: false
+    glassDistance: false
+    glassSeconds: false
+    marks: false
+    previewSky: false
+    rayReachCm: false
+    resultCard: false
+    sampleAirC: false
+    sampleDewPointC: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      previewSky: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      floorAnchor: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      floorGrid: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      marks: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      resultCard: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      airCard: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      glass: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      arrow: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      sampleAirC: !<float> 29.000000
+      sampleDewPointC: !<float> 21.000000
+      cardDistance: !<float> 110.000000
+      cardBelowDeg: !<float> 10.000000
+      airDistance: !<float> 90.000000
+      airBelowDeg: !<float> 25.000000
+      airLeftDeg: !<float> 18.000000
+      glassDistance: !<float> 80.000000
+      glassBelowDeg: !<float> 30.000000
+      glassSeconds: !<float> 8.000000
+      rayReachCm: !<float> 60000.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CloudScaleController – state, actions, placement, test hooks</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject camera {"hint":"The world camera (eye)"}'
+    - '// @input AssignableType_1 previewSky {"hint":"Stand-in preview sky (clouds A, B, C at 1/25 scale)"}'
+    - '// @input SceneObject floorAnchor {"hint":"Root of the cloud floor; anchored at the eye at start"}'
+    - '// @input AssignableType_2 floorGrid {"hint":"Cloud floor grid"}'
+    - '// @input AssignableType_3 marks {"hint":"Mark dots, base line, guide lines and aiming reticle"}'
+    - '// @input AssignableType_4 resultCard {"hint":"Result card (UI Kit)"}'
+    - '// @input AssignableType_5 airCard {"hint":"Air card with sliders and the Cloud Journal (UI Kit)"}'
+    - '// @input AssignableType_6 glass {"hint":"Measuring glass"}'
+    - '// @input AssignableType_7 arrow {"hint":"Out-of-view arrow pointing back to the result card"}'
+    - '// @input AssignableType_8 audio {"hint":"Sound cues"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"STAND-IN sample air (live weather on real glasses)"}'
+    - '// @input float sampleAirC = 29 {"hint":"STAND-IN: hard-coded sample air temperature for the demo (°C). Real glasses would fetch it live."}'
+    - '// @input float sampleDewPointC = 21 {"hint":"STAND-IN: hard-coded sample dew point for the demo (°C). Real glasses would fetch it live."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Placement"}'
+    - '// @input float cardDistance = 110 {"hint":"Result card distance from the eye (cm)"}'
+    - '// @input float cardBelowDeg = 10 {"hint":"Result card sits this many degrees below the measured cloud"}'
+    - '// @input float airDistance = 90 {"hint":"Air card distance (cm)"}'
+    - '// @input float airBelowDeg = 24 {"hint":"Air card: degrees below eye level"}'
+    - '// @input float airLeftDeg = 22 {"hint":"Air card: degrees to the left"}'
+    - '// @input float glassDistance = 80 {"hint":"Glass distance (cm)"}'
+    - '// @input float glassBelowDeg = 30 {"hint":"Glass: degrees below eye level"}'
+    - '// @input float glassSeconds = 8 {"hint":"Seconds before the glass fades out"}'
+    - '// @input float rayReachCm = 60000 {"hint":"SIK ray reach in cm, so the far preview clouds can be pinched (SIK default is 500 cm)"}'
+    - '// @ui {"widget":"group_end"}'

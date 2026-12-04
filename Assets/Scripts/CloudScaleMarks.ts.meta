@@ -1,0 +1,72 @@
+- !<AssetImportMetadata/f83238b0-9cea-437f-ac74-b311dc780fd1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> aac59102-2194-41de-89f1-b9bac0679982
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> aac59102-2194-41de-89f1-b9bac0679982
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f0fbf4e8-f3c9-4fd4-9a46-7666dc724b55
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f0fbf4e8-f3c9-4fd4-9a46-7666dc724b55>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 8eec59de-985e-4971-8d3a-79f43eb7b079
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    baseLineHalfDeg: false
+    camera: false
+    dashCount: false
+    dotSizeAt1m: false
+    glowMaterial: false
+    markColor: false
+    reticleSizeAt1m: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      glowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      markColor: !<Vec4> {x: 1.000000, y: 0.930000, z: 0.550000, w: 1.000000}
+      dotSizeAt1m: 1.600000
+      reticleSizeAt1m: !<float> 2.000000
+      baseLineHalfDeg: !<float> 4.000000
+      dashCount: !<float> 28.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CloudScaleMarks – mark dots, base line, guide lines, reticle</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject camera {"hint":"The world camera (eye)"}'
+    - '// @input Asset.Material glowMaterial {"hint":"Vertex-colour unlit material with alpha blending (cloned per use)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input vec4 markColor = "{1.0, 0.93, 0.55, 1.0}" {"hint":"Mark colour (light yellow reads on a white cloud)", "widget":"color"}'
+    - '// @input float dotSizeAt1m = 1.6 {"hint":"Mark dot diameter in cm when seen at 1 m (scaled with distance so it keeps the same apparent size)", "widget":"slider", "min":0.5, "max":4, "step":0.1}'
+    - '// @input float reticleSizeAt1m = 2 {"hint":"Reticle ring diameter in cm when seen at 1 m", "widget":"slider", "min":1, "max":5, "step":0.1}'
+    - '// @input float baseLineHalfDeg = 4 {"hint":"Half-width of the base line, in degrees seen from the eye", "widget":"slider", "min":1, "max":10, "step":0.5}'
+    - '// @input float dashCount = 28 {"hint":"Number of dashes on each guide line", "widget":"slider", "min":8, "max":60, "step":1}'
+    - '// @ui {"widget":"group_end"}'

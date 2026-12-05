@@ -33,6 +33,9 @@
     buttonTextSize: false
     cardHeight: false
     cardWidth: false
+    elephantColor: false
+    glowMaterial: false
+    panelColor: false
     promptColor: false
   ScriptTypesHidden:
     {}
@@ -43,21 +46,30 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - cardWidth: !<float> 30.000000
+    - glowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cardWidth: !<float> 30.000000
       cardHeight: !<float> 23.000000
       buttonHeight: 4.400000
       buttonTextSize: !<float> 34.000000
+      panelColor: !<Vec4> {x: 0.260000, y: 0.520000, z: 0.560000, w: 0.820000}
+      elephantColor: !<Vec4> {x: 0.550000, y: 0.950000, z: 1.000000, w: 1.000000}
       promptColor: !<Vec4> {x: 0.750000, y: 0.880000, z: 1.000000, w: 1.000000}
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CloudScaleResultCardUI – result card</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">CloudScaleResultCardUI – teal result panel</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input Asset.Material glowMaterial {"hint":"Vertex-colour unlit material with alpha blending, for the elephant icons"}'
+    - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float cardWidth = 30 {"hint":"Card width in cm", "widget":"slider", "min":20, "max":40, "step":0.5}'
-    - '// @input float cardHeight = 27 {"hint":"Card height in cm", "widget":"slider", "min":15, "max":32, "step":0.5}'
+    - '// @input float cardWidth = 24 {"hint":"Panel width in cm", "widget":"slider", "min":18, "max":40, "step":0.5}'
+    - '// @input float cardHeight = 21.5 {"hint":"Panel height in cm", "widget":"slider", "min":15, "max":32, "step":0.5}'
     - '// @input float buttonHeight = 4.4 {"hint":"Button height in cm (targets should be at least 4 cm at 1 m → 4.4 cm at 110 cm)", "widget":"slider", "min":3, "max":6, "step":0.1}'
-    - '// @input float buttonTextSize = 34 {"hint":"Label size on the buttons", "widget":"slider", "min":24, "max":48, "step":1}'
-    - '// @input vec4 promptColor = "{0.75, 0.88, 1.0, 1.0}" {"hint":"Colour of the next-step prompt", "widget":"color"}'
+    - '// @input float buttonTextSize = 30 {"hint":"Label size on the buttons", "widget":"slider", "min":24, "max":48, "step":1}'
+    - '// @input vec4 panelColor = "{0.26, 0.52, 0.56, 0.82}" {"hint":"Panel colour (translucent teal, as in the concept video)", "widget":"color"}'
+    - '// @input vec4 elephantColor = "{0.55, 0.95, 1.0, 1.0}" {"hint":"Elephant icon colour", "widget":"color"}'
+    - '// @input vec4 promptColor = "{0.8, 0.96, 1.0, 1.0}" {"hint":"Colour of the next-step prompt", "widget":"color"}'
     - '// @ui {"widget":"group_end"}'

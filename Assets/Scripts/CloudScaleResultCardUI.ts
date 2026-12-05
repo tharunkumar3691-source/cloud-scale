@@ -1,12 +1,16 @@
 /**
- * CloudScaleResultCardUI — the Result card (UIKit), about 30 × 26 cm at 110 cm.
+ * CloudScaleResultCardUI — the teal result panel (UIKit), about 24 × 21.5 cm at 110 cm,
+ * shown just right of the measured cloud.
  *
- * Owns: a BackPlate + FlexLayout column with the title, the numbers
- * (ResultCardText), the next-step prompt (NextPromptText), the fact lines
- * (FactText) and two rows of big UIKit Buttons: UndoButton, RainButton,
- * SaveButton and the cloud-type toggles FairButton, ToweringButton, StormButton.
+ * Owns: a teal BackPlate + FlexLayout column with the big lines (ResultCardText:
+ * "This cloud holds / ≈ 620 tonnes of water / ≈ 100 elephants" once the cloud is
+ * fully marked), a row of elephant icons (ElephantRow), a small detail line
+ * (ResultDetailText: type and weight range), the next-step prompt (NextPromptText)
+ * and two compact rows of UIKit Buttons: UndoButton, RainButton, SaveButton and
+ * the cloud-type toggles FairButton, ToweringButton, StormButton.
  * Passive view: the controller pushes text via setContent() and the selected
  * type via setSelectedType(); user intent leaves through the Event emitters.
+ * Expects @inputs: glowMaterial (vertex-colour unlit, for the elephant icons).
  * Must not: hold session state or compute anything.
  */
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
@@ -18,24 +22,34 @@ import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
 import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
 import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {CloudType} from "./Core/CloudMath"
+import {buildElephant} from "./CloudScaleMeshes"
 import {makeText} from "./CloudScaleUIText"
+
+const MAX_ELEPHANTS = 7
 
 const CONTENT_Z = 0.6
 
 @component
 export class CloudScaleResultCardUI extends BaseScriptComponent {
-  @ui.label('<span style="color: #60A5FA;">CloudScaleResultCardUI – result card</span>')
+  @ui.label('<span style="color: #60A5FA;">CloudScaleResultCardUI – teal result panel</span>')
+  @ui.separator
+  @ui.group_start("References")
+  @input
+  @hint("Vertex-colour unlit material with alpha blending, for the elephant icons")
+  glowMaterial!: Material
+  @ui.group_end
+
   @ui.separator
   @ui.group_start("Settings")
   @input
-  @hint("Card width in cm")
-  @widget(new SliderWidget(20, 40, 0.5))
-  cardWidth: number = 30
+  @hint("Panel width in cm")
+  @widget(new SliderWidget(18, 40, 0.5))
+  cardWidth: number = 24
 
   @input
-  @hint("Card height in cm")
+  @hint("Panel height in cm")
   @widget(new SliderWidget(15, 32, 0.5))
-  cardHeight: number = 27
+  cardHeight: number = 21.5
 
   @input
   @hint("Button height in cm (targets should be at least 4 cm at 1 m → 4.4 cm at 110 cm)")
@@ -45,12 +59,22 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   @input
   @hint("Label size on the buttons")
   @widget(new SliderWidget(24, 48, 1))
-  buttonTextSize: number = 34
+  buttonTextSize: number = 30
 
-  @input("vec4", "{0.75, 0.88, 1.0, 1.0}")
+  @input("vec4", "{0.26, 0.52, 0.56, 0.82}")
+  @hint("Panel colour (translucent teal, as in the concept video)")
+  @widget(new ColorWidget())
+  panelColor: vec4 = new vec4(0.26, 0.52, 0.56, 0.82)
+
+  @input("vec4", "{0.55, 0.95, 1.0, 1.0}")
+  @hint("Elephant icon colour")
+  @widget(new ColorWidget())
+  elephantColor: vec4 = new vec4(0.55, 0.95, 1.0, 1.0)
+
+  @input("vec4", "{0.8, 0.96, 1.0, 1.0}")
   @hint("Colour of the next-step prompt")
   @widget(new ColorWidget())
-  promptColor: vec4 = new vec4(0.75, 0.88, 1.0, 1.0)
+  promptColor: vec4 = new vec4(0.8, 0.96, 1.0, 1.0)
   @ui.group_end
 
   private readonly undoEvent = new Event<void>()
@@ -62,10 +86,10 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   readonly onSave: PublicApi<void> = this.saveEvent.publicApi()
   readonly onTypeChosen: PublicApi<CloudType> = this.typeEvent.publicApi()
 
-  private titleText!: Text
   private bodyText!: Text
+  private detailText!: Text
   private promptText!: Text
-  private factText!: Text
+  private elephants: SceneObject[] = []
   private typeButtons: {[k in CloudType]?: Button} = {}
   private selectedType: CloudType = "fair"
   private syncing = false
@@ -78,30 +102,35 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     const plate = plateSo.createComponent(BackPlate.getTypeName()) as BackPlate
     plate.size = new vec2(this.cardWidth, this.cardHeight)
     plate.style = "simple" // flat, even plate: gradients read as uneven haze on the additive display
+    plate.onInitialized.add(() => {
+      const rr = (plate as any).roundedRectangle
+      if (rr) rr.backgroundColor = this.panelColor
+    })
 
     const content = global.scene.createSceneObject("Content")
     content.setParent(this.sceneObject)
     content.getTransform().setLocalPosition(new vec3(0, 0, CONTENT_Z))
-    const pad = 1.0
+    const pad = 0.9
     const innerW = this.cardWidth - pad * 2
     const col = this.makeFlex(content, FlexDirection.Column, this.cardWidth, this.cardHeight, 0.3, pad)
 
-    this.titleText = this.flexText(col, "ResultTitleText", "Cloud measurement", "Subheadline", innerW, 1.4, "left")
-    // Height budget (cm): 1.4 + 8.0 + 1.3 + 3.6 + 2 × buttonHeight + 5 gaps × 0.3 must fit cardHeight − 2 × pad.
-    this.bodyText = this.flexText(col, "ResultCardText", "", "Body", innerW, 8.0, "left", true)
-    this.promptText = this.flexText(col, "NextPromptText", "", "Callout", innerW, 1.3, "left")
+    // Height budget (cm): 4.6 + 2.2 + 1.0 + 1.2 + 2 × buttonHeight + 5 gaps × 0.3 must fit cardHeight − 2 × pad.
+    this.bodyText = this.flexText(col, "ResultCardText", "", "Headline2", innerW, 4.6, "left", true)
+    this.buildElephantRow(col, innerW, 2.2)
+    this.detailText = this.flexText(col, "ResultDetailText", "", "Caption", innerW, 1.0, "left")
+    this.detailText.size = 26
+    this.detailText.textFill.color = new vec4(1, 1, 1, 0.72)
+    this.promptText = this.flexText(col, "NextPromptText", "", "Callout", innerW, 1.2, "left")
+    this.promptText.size = 32
     this.promptText.textFill.color = this.promptColor
-    this.factText = this.flexText(col, "FactText", "", "Caption", innerW, 3.6, "left", true)
-    this.factText.size = 30
-    this.factText.textFill.color = new vec4(1, 1, 1, 0.7)
 
     const bw = (innerW - 2 * 0.6) / 3
     const row1 = this.flexRow(col, "ActionRow", innerW, this.buttonHeight)
-    this.addButton(row1, "UndoButton", "Undo last mark", bw, false, () => this.undoEvent.invoke())
+    this.addButton(row1, "UndoButton", "Undo", bw, false, () => this.undoEvent.invoke())
     this.addButton(row1, "RainButton", "Rain it out", bw, false, () => this.rainEvent.invoke())
-    this.addButton(row1, "SaveButton", "Save to journal", bw, false, () => this.saveEvent.invoke())
+    this.addButton(row1, "SaveButton", "Save", bw, false, () => this.saveEvent.invoke())
     const row2 = this.flexRow(col, "TypeRow", innerW, this.buttonHeight)
-    this.typeButtons.fair = this.addButton(row2, "FairButton", "Fair-weather", bw, true, () => this.chooseType("fair"))
+    this.typeButtons.fair = this.addButton(row2, "FairButton", "Fair", bw, true, () => this.chooseType("fair"))
     this.typeButtons.towering = this.addButton(row2, "ToweringButton", "Towering", bw, true, () => this.chooseType("towering"))
     this.typeButtons.storm = this.addButton(row2, "StormButton", "Storm", bw, true, () => this.chooseType("storm"))
     for (const k of Object.keys(this.typeButtons) as CloudType[]) {
@@ -112,12 +141,20 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
 
   // ---------------------------------------------------------------- public API
 
-  setContent(title: string, body: string, prompt: string, facts: string): void {
-    if (this.titleText) this.titleText.text = title
+  setContent(body: string, detail: string, prompt: string, elephantCount: number): void {
     if (this.bodyText) this.bodyText.text = body
+    if (this.detailText) this.detailText.text = detail
     if (this.promptText) this.promptText.text = prompt
-    if (this.factText) this.factText.text = facts
+    for (let i = 0; i < this.elephants.length; i++) this.elephants[i].enabled = i < elephantCount
+    this.elephantsShown = Math.min(elephantCount, this.elephants.length)
   }
+
+  /** Number of elephant icons showing. */
+  get elephantIconsShown(): number {
+    return this.elephantsShown
+  }
+
+  private elephantsShown = 0
 
   setSelectedType(type: CloudType): void {
     this.selectedType = type
@@ -155,6 +192,10 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     return this.bodyText ? this.bodyText.text : ""
   }
 
+  get detailString(): string {
+    return this.detailText ? this.detailText.text : ""
+  }
+
   get promptString(): string {
     return this.promptText ? this.promptText.text : ""
   }
@@ -180,6 +221,36 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
       }
     }
     this.syncing = false
+  }
+
+  /** A FlexItem row holding up to 7 elephant icons, left to right. */
+  private buildElephantRow(col: SceneObject, w: number, h: number): void {
+    const row = global.scene.createSceneObject("ElephantRow")
+    row.setParent(col)
+    const item = row.createComponent(FlexItem.getTypeName()) as FlexItem
+    item.overrideWidth = w
+    item.overrideHeight = h
+    if (!this.glowMaterial) {
+      print("CloudScaleResultCardUI: glowMaterial not wired, so no elephant icons")
+      return
+    }
+    const c = this.elephantColor
+    const mesh = buildElephant([c.x, c.y, c.z, 1], [Math.min(1, c.x + 0.25), 1, 1, 1])
+    const mat = this.glowMaterial.clone()
+    const size = h * 1.05
+    const step = w / MAX_ELEPHANTS
+    for (let i = 0; i < MAX_ELEPHANTS; i++) {
+      const so = global.scene.createSceneObject("Elephant_" + i)
+      so.setParent(row)
+      const t = so.getTransform()
+      t.setLocalPosition(new vec3(-w / 2 + step * (i + 0.5), 0, 0.05))
+      t.setLocalScale(new vec3(size, size, size))
+      const rmv = so.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      rmv.mesh = mesh
+      rmv.mainMaterial = mat
+      so.enabled = false
+      this.elephants.push(so)
+    }
   }
 
   private makeFlex(host: SceneObject, dir: FlexDirection, w: number, h: number, gap: number, pad: number): SceneObject {
@@ -224,7 +295,7 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     col: SceneObject,
     name: string,
     text: string,
-    role: "Subheadline" | "Body" | "Callout" | "Caption",
+    role: "Headline2" | "Subheadline" | "Body" | "Callout" | "Caption",
     w: number,
     h: number,
     align: "left" | "center",
@@ -254,12 +325,12 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   }
 }
 
-// Flat fills per state (light on purpose: dark reads as see-through on the additive display).
-const FACE_IDLE = new vec4(0.36, 0.42, 0.52, 1)
-const FACE_HOVER = new vec4(0.46, 0.53, 0.65, 1)
-const FACE_PRESSED = new vec4(0.55, 0.64, 0.78, 1)
-const FACE_ON = new vec4(0.3, 0.52, 0.86, 1)
-const FACE_ON_HOVER = new vec4(0.38, 0.6, 0.94, 1)
+// Flat teal fills per state, to sit on the teal panel (light on purpose: dark reads as see-through on the additive display).
+const FACE_IDLE = new vec4(0.34, 0.6, 0.64, 1)
+const FACE_HOVER = new vec4(0.42, 0.7, 0.74, 1)
+const FACE_PRESSED = new vec4(0.5, 0.8, 0.84, 1)
+const FACE_ON = new vec4(0.2, 0.72, 0.82, 1)
+const FACE_ON_HOVER = new vec4(0.3, 0.8, 0.9, 1)
 /**
  * Gives a Button flat, borderless faces. In the Lens Studio 5.25 preview the bordered
  * squircle material ("full" variant, also the Prism material) drops every pixel at

@@ -22,6 +22,8 @@ import {
   TOO_LOW_MESSAGE,
   Vec3Like,
   WHY_IT_FLOATS,
+  aboutElephantsLine,
+  aboutTonnesLine,
   airLine,
   clampAir,
   clampDewPoint,
@@ -191,34 +193,56 @@ export class CloudScaleState {
     return "Cloud measurement  (" + this.marks.length + " of 4 marks)"
   }
 
-  /** The numbers block. Grows line by line as marks come in. */
+  /**
+   * The big lines on the panel. Before the weight is known it grows line by line
+   * (cloud floor, distance, width, thickness); with all four marks it becomes
+   * "This cloud holds / ≈ 620 tonnes of water / ≈ 100 elephants".
+   */
   resultCardText(): string {
     const m = this.measurement()
+    if (m.waterKg !== undefined && m.elephants !== undefined) {
+      return ["This cloud holds", aboutTonnesLine(m.waterKg), aboutElephantsLine(m.elephants)].join("\n")
+    }
     const lines: string[] = []
-    lines.push("Cloud floor (height):  " + formatHeight(m.baseM))
-    if (m.horizontalM !== undefined && m.slantM !== undefined) {
-      lines.push("Distance:  " + formatLength(m.horizontalM) + "  (along your eye line " + formatLength(m.slantM) + ")")
-    }
-    if (m.widthM !== undefined) {
-      lines.push("Width:  " + formatLength(m.widthM))
-    }
-    if (m.thicknessM !== undefined && m.topM !== undefined) {
-      lines.push("Thickness:  " + formatLength(m.thicknessM) + "  (top at " + formatHeight(m.topM) + ")")
-    }
-    if (m.waterKg !== undefined && m.waterLowKg !== undefined && m.waterHighKg !== undefined) {
-      lines.push(
-        "Water:  about " +
-          formatTonnes(m.waterKg) +
-          "  (range " +
-          formatTonnes(m.waterLowKg) +
-          " to " +
-          formatTonnes(m.waterHighKg) +
-          ")"
-      )
-      lines.push("As heavy as " + m.elephants + " elephants")
-    }
-    lines.push(CLOUD_TYPE_LABEL[this.type] + "  ·  " + LWC_G_PER_M3[this.type] + " g of water per m³")
+    lines.push(this.floorLabel())
+    if (m.horizontalM !== undefined) lines.push(formatLength(m.horizontalM) + " away")
+    if (m.widthM !== undefined) lines.push(formatLength(m.widthM) + " wide")
     return lines.join("\n")
+  }
+
+  /** The small line under the big ones: cloud type, and the weight range once known. */
+  resultDetailText(): string {
+    const m = this.measurement()
+    if (m.waterLowKg !== undefined && m.waterHighKg !== undefined) {
+      return CLOUD_TYPE_LABEL[this.type] + " · range " + formatTonnes(m.waterLowKg) + " to " + formatTonnes(m.waterHighKg)
+    }
+    return CLOUD_TYPE_LABEL[this.type] + " · " + LWC_G_PER_M3[this.type] + " g of water per m³"
+  }
+
+  /** How many elephant icons the panel shows (0 until the weight is known, at most 7). */
+  elephantIconCount(): number {
+    const m = this.measurement()
+    if (m.elephants === undefined) return 0
+    return Math.max(1, Math.min(7, Math.round(m.elephants / 15)))
+  }
+
+  // Labels drawn in the sky around the marked cloud.
+
+  /** "Cloud floor · 1,250 m" */
+  floorLabel(): string {
+    return "Cloud floor · " + formatHeight(this.baseM)
+  }
+
+  /** "4.8 km away", or "" before the base is marked. */
+  awayLabel(): string {
+    const m = this.measurement()
+    return m.horizontalM !== undefined ? formatLength(m.horizontalM) + " away" : ""
+  }
+
+  /** "1.6 km wide", or "" before both edges are marked. */
+  wideLabel(): string {
+    const m = this.measurement()
+    return m.widthM !== undefined ? formatLength(m.widthM) + " wide" : ""
   }
 
   nextPromptText(): string {

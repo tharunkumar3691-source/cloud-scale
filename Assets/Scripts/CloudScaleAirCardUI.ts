@@ -106,9 +106,9 @@ export class CloudScaleAirCardUI extends BaseScriptComponent {
     this.noteText = this.flexText(
       col,
       "StandInNoteText",
-      "Preview sky: clouds at 1/25 scale\nSample air (live weather on real glasses)",
+      "Cloud floor = 125 m × (air − dew point), Espy's rule. Good for cumulus.\nPreview sky: clouds at 1/25 scale\nSample air (live weather on real glasses)",
       innerW,
-      1.8,
+      2.4,
       "Caption",
       new vec4(1, 0.93, 0.6, 1),
       true

@@ -3,7 +3,7 @@ import {expect} from "Leaf.lspkg/Utils/common/Expect"
 import {findSceneObjectByName, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {controller, has, markAll, near, reset} from "./CloudScaleLeafHelpers"
 
-/** Criterion 2: pinching cloud A's base shows the card with 1,000 m and about 3.5 km. */
+/** Criterion 2: pinching cloud A's base shows the panel and the sky labels: cloud floor 1,250 m, 4.8 km away. */
 @component
 export class CloudScaleBaseMarkScenario extends Scenario {
   async run(): Promise<void> {
@@ -14,9 +14,11 @@ export class CloudScaleBaseMarkScenario extends Scenario {
     const s = c.getState()
     expect(s.marksDone).toBe(1)
     expect(s.resultCardVisible).toBe(true)
-    expect(s.measurement.baseM).toBe(1000)
-    near("horizontal distance (m)", s.measurement.horizontalM, 3500)
-    has("Result card", s.resultCardText, "1,000 m")
-    has("Result card", s.resultCardText, "3.5 km")
+    expect(s.measurement.baseM).toBe(1250)
+    near("horizontal distance (m)", s.measurement.horizontalM, 4800)
+    has("Result panel", s.resultCardText, "Cloud floor · 1,250 m")
+    has("Result panel", s.resultCardText, "4.8 km away")
+    has("Sky floor label", s.skyLabels.floor, "Cloud floor · 1,250 m")
+    has("Sky distance label", s.skyLabels.away, "4.8 km away")
   }
 }

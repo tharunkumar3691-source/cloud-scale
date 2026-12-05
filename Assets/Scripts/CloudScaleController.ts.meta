@@ -37,7 +37,9 @@
     audio: false
     camera: false
     cardBelowDeg: false
+    cardDefaultHalfCloudDeg: false
     cardDistance: false
+    cardGapDeg: false
     floorAnchor: false
     floorGrid: false
     glass: false
@@ -73,6 +75,8 @@
       sampleDewPointC: !<float> 21.000000
       cardDistance: !<float> 110.000000
       cardBelowDeg: !<float> 10.000000
+      cardGapDeg: 1.500000
+      cardDefaultHalfCloudDeg: !<float> 8.000000
       airDistance: !<float> 90.000000
       airBelowDeg: !<float> 25.000000
       airLeftDeg: !<float> 18.000000
@@ -100,18 +104,20 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"STAND-IN sample air (live weather on real glasses)"}'
-    - '// @input float sampleAirC = 29 {"hint":"STAND-IN: hard-coded sample air temperature for the demo (°C). Real glasses would fetch it live."}'
+    - '// @input float sampleAirC = 31 {"hint":"STAND-IN: hard-coded sample air temperature for the demo (°C). Real glasses would fetch it live."}'
     - '// @input float sampleDewPointC = 21 {"hint":"STAND-IN: hard-coded sample dew point for the demo (°C). Real glasses would fetch it live."}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Placement"}'
     - '// @input float cardDistance = 110 {"hint":"Result card distance from the eye (cm)"}'
-    - '// @input float cardBelowDeg = 10 {"hint":"Result card sits this many degrees below the measured cloud"}'
+    - '// @input float cardBelowDeg = 2 {"hint":"Result panel centre sits this many degrees below the cloud base"}'
+    - "// @input float cardGapDeg = 1.5 {\"hint\":\"Gap in degrees between the cloud's right edge and the result panel\"}"
+    - '// @input float cardDefaultHalfCloudDeg = 8 {"hint":"Half-width in degrees assumed for the cloud before its right edge is marked"}'
     - '// @input float airDistance = 90 {"hint":"Air card distance (cm)"}'
     - '// @input float airBelowDeg = 24 {"hint":"Air card: degrees below eye level"}'
     - '// @input float airLeftDeg = 22 {"hint":"Air card: degrees to the left"}'
-    - '// @input float glassDistance = 80 {"hint":"Glass distance (cm)"}'
-    - '// @input float glassBelowDeg = 30 {"hint":"Glass: degrees below eye level"}'
+    - '// @input float glassDistance = 60 {"hint":"Beaker distance (cm), straight below the measured cloud"}'
+    - '// @input float glassBelowDeg = 9 {"hint":"Beaker centre: degrees below eye level"}'
     - '// @input float glassSeconds = 8 {"hint":"Seconds before the glass fades out"}'
     - '// @input float rayReachCm = 60000 {"hint":"SIK ray reach in cm, so the far preview clouds can be pinched (SIK default is 500 cm)"}'
     - '// @ui {"widget":"group_end"}'

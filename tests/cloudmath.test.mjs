@@ -1,5 +1,5 @@
 // Node unit tests for Assets/Scripts/Core/CloudMath.ts
-// Run: node --test tests/   (Node >= 23.6 strips TypeScript types natively)
+// Run: npm test  (= node --test tests/cloudmath.test.mjs; Node >= 23.6 strips TypeScript types natively)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as CM from "../Assets/Scripts/Core/CloudMath.ts";
@@ -22,14 +22,16 @@ const marksA = {
   top: layoutA.top,
 };
 
-test("sample air gives a 1,000 m cloud floor (Espy's rule)", () => {
-  assert.equal(CM.cloudBaseM(29, 21), 1000);
-  assert.equal(CM.airLine(29, 21), "Air 29 °C · dew point 21 °C → cloud floor 1,000 m");
+test("sample air gives a 1,250 m cloud floor (Espy's rule)", () => {
+  assert.equal(CM.SAMPLE_AIR_C, 31);
+  assert.equal(CM.SAMPLE_DEW_POINT_C, 21);
+  assert.equal(CM.cloudBaseM(31, 21), 1250);
+  assert.equal(CM.airLine(31, 21), "Air 31 °C · dew point 21 °C → cloud floor 1,250 m");
 });
 
-test("dew point 25 °C gives a 500 m floor", () => {
-  assert.equal(CM.cloudBaseM(29, 25), 500);
-  assert.match(CM.airLine(29, 25), /cloud floor 500 m$/);
+test("dew point 25 °C gives a 750 m floor", () => {
+  assert.equal(CM.cloudBaseM(31, 25), 750);
+  assert.match(CM.airLine(31, 25), /cloud floor 750 m$/);
 });
 
 test("dew point is never above air temperature", () => {
@@ -46,43 +48,46 @@ test("dew point is never above air temperature", () => {
   }
 });
 
-test("cloud A: base elevation ~15.9°, distance 3.5 km, slant ~3.64 km", () => {
-  const m = CM.measure({ base: marksA.base }, 1000, "fair");
+test("cloud A: base elevation ~14.6°, distance 4.8 km, slant ~4.96 km", () => {
+  const m = CM.measure({ base: marksA.base }, 1250, "fair");
   assert.ok(m.ok);
-  within(m.elevationDeg, 15.9, 2, "elevation");
-  within(m.horizontalM, 3500, 2, "horizontal");
-  within(m.slantM, 3640, 2, "slant");
+  within(m.elevationDeg, 14.6, 2, "elevation");
+  within(m.horizontalM, 4800, 2, "horizontal");
+  within(m.slantM, 4960, 2, "slant");
   assert.equal(m.next, "left");
-  assert.equal(CM.formatHeight(m.baseM), "1,000 m");
-  assert.equal(CM.formatLength(m.horizontalM), "3.5 km");
+  assert.equal(CM.formatHeight(m.baseM), "1,250 m");
+  assert.equal(CM.formatLength(m.horizontalM), "4.8 km");
 });
 
-test("cloud A full marks: width 1.2 km, thickness 0.8 km, ~0.60 km³, ~300 t, ~60 elephants, 0.4 mm", () => {
-  const m = CM.measure(marksA, 1000, "fair");
+test("cloud A full marks: width 1.6 km, thickness 925 m, ~1.24 km³, ~620 t, ~100 elephants, ~0.46 mm", () => {
+  const m = CM.measure(marksA, 1250, "fair");
   assert.ok(m.ok);
   assert.equal(m.marksDone, 4);
   assert.equal(m.next, undefined);
-  within(m.widthM, 1200, 2, "width");
-  within(m.thicknessM, 800, 2, "thickness");
-  within(m.volumeM3 / 1e9, 0.6, 2, "volume km3");
-  within(m.waterKg / 1000, 300, 2, "tonnes");
-  within(m.elephants, 60, 2, "elephants");
-  within(m.rainMm, 0.4, 2, "rain");
+  within(m.widthM, 1600, 2, "width");
+  within(m.thicknessM, 925, 2, "thickness");
+  within(m.volumeM3 / 1e9, 1.24, 2, "volume km3");
+  within(m.waterKg / 1000, 620, 2, "tonnes");
+  within(m.elephants, 103, 2, "elephants");
+  within(m.rainMm, 0.4625, 2, "rain");
+  assert.equal(CM.formatLength(m.widthM), "1.6 km");
+  assert.equal(CM.aboutTonnesLine(m.waterKg), "≈ 620 tonnes of water");
+  assert.equal(CM.aboutElephantsLine(m.elephants), "≈ 100 elephants");
   within(m.waterLowKg, m.waterKg / 2, 0.001, "low");
   within(m.waterHighKg, m.waterKg * 2, 0.001, "high");
 });
 
 test("switching cloud A to Towering doubles the weight", () => {
-  const fair = CM.measure(marksA, 1000, "fair");
-  const tower = CM.measure(marksA, 1000, "towering");
+  const fair = CM.measure(marksA, 1250, "fair");
+  const tower = CM.measure(marksA, 1250, "towering");
   within(tower.waterKg, fair.waterKg * 2, 0.001, "towering = 2 × fair");
-  within(tower.elephants, 120, 2, "elephants");
+  within(tower.elephants, 207, 2, "elephants");
 });
 
-test("rain from cloud A is 0.4 mm, shown ×100 as 4 cm in the glass", () => {
-  assert.ok(Math.abs(CM.rainMm("fair", 800) - 0.4) < 1e-9);
-  assert.equal(CM.formatRain(0.4), "0.4 mm");
-  assert.ok(Math.abs(CM.glassLevelCm(0.4) - 4) < 1e-9);
+test("rain from cloud A is ~0.46 mm, shown ×100 as ~4.6 cm in the glass", () => {
+  assert.ok(Math.abs(CM.rainMm("fair", 925) - 0.4625) < 1e-9);
+  assert.equal(CM.formatRain(0.4625), "0.5 mm");
+  assert.ok(Math.abs(CM.glassLevelCm(0.4625) - 4.625) < 1e-9);
   assert.equal(CM.glassLevelCm(5), 20); // clamps to glass height
 });
 
@@ -112,15 +117,15 @@ test("measurement is independent of the eye's absolute position", () => {
     right: CM.sub(add(marksA.right), eye),
     top: CM.sub(add(marksA.top), eye),
   };
-  const m = CM.measure(marks, 1000, "fair");
-  within(m.waterKg / 1000, 300, 2);
+  const m = CM.measure(marks, 1250, "fair");
+  within(m.waterKg / 1000, 620, 2);
 });
 
 test("clouds B and C measure back to their real sizes", () => {
   for (const id of ["B", "C"]) {
     const c = CM.PREVIEW_CLOUDS.find((x) => x.id === id);
     const L = CM.previewCloudLayout(c);
-    const m = CM.measure({ base: L.baseCenter, left: L.leftEdge, right: L.rightEdge, top: L.top }, 1000, c.type);
+    const m = CM.measure({ base: L.baseCenter, left: L.leftEdge, right: L.rightEdge, top: L.top }, 1250, c.type);
     within(m.horizontalM, c.horizontalM, 2, `${id} distance`);
     within(m.widthM, c.widthM, 2, `${id} width`);
     within(m.thicknessM, c.thicknessM, 2, `${id} thickness`);
@@ -135,12 +140,17 @@ test("preview layout puts clouds at 1/25 scale along true directions", () => {
   const C = CM.previewCloudLayout(CM.PREVIEW_CLOUDS.find((c) => c.id === "C"));
   const azC = (Math.atan2(C.baseCenter.x, -C.baseCenter.z) * 180) / Math.PI;
   within(azC, -35, 0.1, "C azimuth");
-  assert.equal(layoutA.baseCenter.y, 4000); // 1,000 m / 25 = 40 m = 4,000 cm
+  assert.equal(layoutA.baseCenter.y, 5000); // 1,250 m / 25 = 50 m = 5,000 cm
+  within(Math.hypot(layoutA.baseCenter.x, layoutA.baseCenter.z), 4800 * 4, 0.1, "A distance cm"); // 192 m
 });
 
 test("formatting", () => {
   assert.equal(CM.formatTonnes(301600), "302 t");
-  assert.equal(CM.formatLength(1200), "1.20 km");
+  assert.equal(CM.formatLength(1600), "1.6 km");
+  assert.equal(CM.formatLength(4800), "4.8 km");
+  assert.equal(CM.roundAbout(103), 100);
+  assert.equal(CM.roundAbout(619.9), 620);
+  assert.equal(CM.aboutTonnesLine(1240000), "≈ 1,200 tonnes of water");
   assert.equal(CM.formatLength(800), "800 m");
   assert.equal(CM.nextMark({}), "base");
   assert.equal(CM.NEXT_PROMPT.left, "Next: pinch the left edge");

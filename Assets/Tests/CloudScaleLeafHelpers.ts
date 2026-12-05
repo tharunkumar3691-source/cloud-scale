@@ -37,7 +37,7 @@ export function has(label: string, text: string, part: string): void {
 export async function reset(c: CloudScaleController): Promise<void> {
   let guard = 8
   while (c.getState().marksDone > 0 && guard-- > 0) c.undoLastMark()
-  c.setAir(29)
+  c.setAir(31)
   c.setDewPoint(21)
   c.setCloudType("fair")
   await sleep(300)

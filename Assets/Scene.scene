@@ -15,7 +15,7 @@
     - !<own> ad1c2af2-1f24-4197-b148-a5d85cba63a7
     - !<own> 29c67685-6524-4caa-9036-8df34b8ff067
     - !<own> bbbf47a5-9273-424f-80f0-521371b505d4
-    - !<own> fd4283cc-a4b3-4d75-94bd-ae2083166c84
+    - !<own> 543c287f-0981-42b0-9c43-27bc936eed21
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -575,22 +575,6 @@
     - !<own> a7da4af4-3d84-4acd-a31e-920a56b4c5c8
   Components:
     []
-- !<ScriptComponent/3011099a-8803-4851-8dcc-568bb16a739c>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/319b33a2-f9c3-4555-a6a5-c175720a11f1>
   PrefabRemaps:
     []
@@ -911,6 +895,21 @@
     - !<own> 46b79537-a269-46f1-9483-500d7a4170d6
   Components:
     []
+- !<SceneObject/543c287f-0981-42b0-9c43-27bc936eed21>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 98eb47db-f00c-4573-a278-b901a953b686
 - !<SceneObject/58ef319f-850e-40dd-8295-e6dc36ab4854>
   PrefabRemaps:
     []
@@ -1034,22 +1033,23 @@
   Enabled: true
   ScriptAsset: !<reference> aac59102-2194-41de-89f1-b9bac0679982
   ScriptInputsDefault:
-    markColor: true
-    dotSizeAt1m: true
+    boxColor: true
+    lineColor: true
     reticleSizeAt1m: true
     baseLineHalfDeg: true
-    dashCount: true
+    lineWidthDeg: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       camera: !<reference.SceneObject> 29c67685-6524-4caa-9036-8df34b8ff067
       glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
-      markColor: !<Vec4> {x: 1.000000, y: 0.930000, z: 0.550000, w: 1.000000}
-      dotSizeAt1m: 1.600000
+      boxColor: !<Vec4> {x: 0.250000, y: 0.950000, z: 1.000000, w: 1.000000}
+      lineColor: !<Vec4> {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      dotSizeAt1m: 1.400000
       reticleSizeAt1m: !<float> 2.000000
       baseLineHalfDeg: !<float> 4.000000
-      dashCount: !<float> 28.000000
+      lineWidthDeg: 0.120000
   ScriptTypes:
     "":
       {}
@@ -1597,9 +1597,7 @@
   Enabled: true
   ScriptAsset: !<reference> 03b28037-4b9d-43d5-bbd4-5058aa50ccbe
   ScriptInputsDefault:
-    glassHeight: true
-    glassRadius: true
-    fillSeconds: true
+    dropRadius: true
     fadeSeconds: true
     waterColor: true
   ScriptTypesDefault:
@@ -1607,9 +1605,10 @@
   ScriptInputs:
     "":
       glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
-      glassHeight: !<float> 20.000000
-      glassRadius: 3.600000
-      fillSeconds: 1.200000
+      glassHeight: !<float> 12.000000
+      glassRadius: 4.200000
+      fillSeconds: 2.600000
+      dropRadius: 0.380000
       fadeSeconds: 0.600000
       waterColor: !<Vec4> {x: 0.450000, y: 0.750000, z: 1.000000, w: 0.800000}
   ScriptTypes:
@@ -1645,6 +1644,22 @@
     - !<own> a4de4ce7-f468-4966-8a06-e29eea60c023
   Components:
     []
+- !<ScriptComponent/98eb47db-f00c-4573-a278-b901a953b686>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/9a274d62-09f2-435d-8cd2-09f6d412c59e>
   PrefabRemaps:
     []
@@ -1775,13 +1790,11 @@
   Enabled: true
   ScriptAsset: !<reference> 1c59ba80-5ba8-45bc-a090-eadbc3581187
   ScriptInputsDefault:
-    sampleAirC: true
     sampleDewPointC: true
     cardDistance: true
-    cardBelowDeg: true
+    cardGapDeg: true
+    cardDefaultHalfCloudDeg: true
     airDistance: true
-    glassDistance: true
-    glassBelowDeg: true
     glassSeconds: true
     rayReachCm: true
   ScriptTypesDefault:
@@ -1798,15 +1811,17 @@
       glass: !<MappingBased.AssignableType_6> 96719f15-3fe3-4dbe-a387-13ee50a9ecb5
       arrow: !<MappingBased.AssignableType_7> 3376bce0-2b10-4240-94bc-63f88ca70532
       audio: !<MappingBased.AssignableType_8> 7864ddcd-5aa3-4d6b-93c7-284f1fe6def5
-      sampleAirC: !<float> 29.000000
+      sampleAirC: !<float> 31.000000
       sampleDewPointC: !<float> 21.000000
       cardDistance: !<float> 110.000000
-      cardBelowDeg: !<float> 10.000000
+      cardBelowDeg: !<float> 2.000000
+      cardGapDeg: 1.500000
+      cardDefaultHalfCloudDeg: !<float> 8.000000
       airDistance: !<float> 90.000000
       airBelowDeg: !<float> 24.000000
       airLeftDeg: !<float> 22.000000
-      glassDistance: !<float> 80.000000
-      glassBelowDeg: !<float> 30.000000
+      glassDistance: !<float> 60.000000
+      glassBelowDeg: !<float> 9.000000
       glassSeconds: !<float> 8.000000
       rayReachCm: !<float> 60000.000000
   ScriptTypes:
@@ -2497,19 +2512,21 @@
   Enabled: true
   ScriptAsset: !<reference> c0069ee9-e738-474c-8177-6e545041b016
   ScriptInputsDefault:
-    cardWidth: true
     buttonHeight: true
-    buttonTextSize: true
-    promptColor: true
+    panelColor: true
+    elephantColor: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      cardWidth: !<float> 30.000000
-      cardHeight: !<float> 27.000000
+      glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
+      cardWidth: !<float> 24.000000
+      cardHeight: 21.500000
       buttonHeight: 4.400000
-      buttonTextSize: !<float> 34.000000
-      promptColor: !<Vec4> {x: 0.750000, y: 0.880000, z: 1.000000, w: 1.000000}
+      buttonTextSize: !<float> 30.000000
+      panelColor: !<Vec4> {x: 0.260000, y: 0.520000, z: 0.560000, w: 0.820000}
+      elephantColor: !<Vec4> {x: 0.550000, y: 0.950000, z: 1.000000, w: 1.000000}
+      promptColor: !<Vec4> {x: 0.800000, y: 0.960000, z: 1.000000, w: 1.000000}
   ScriptTypes:
     "":
       {}
@@ -2803,21 +2820,6 @@
     []
   Components:
     - !<own> 96719f15-3fe3-4dbe-a387-13ee50a9ecb5
-- !<SceneObject/fd4283cc-a4b3-4d75-94bd-ae2083166c84>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 3011099a-8803-4851-8dcc-568bb16a739c
 - !<SceneObject/fe93d992-1114-4f1f-8bef-0a0bbd75747d>
   PrefabRemaps:
     []

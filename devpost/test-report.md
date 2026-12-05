@@ -1,10 +1,36 @@
 # Cloud Scale — QA test report
 
-- **Date:** 2026-12-04
+- **Date:** 2026-12-04, with a redesign on 2026-12-05
 - **Build:** CloudScale.esproj in Lens Studio 5.25, Specs target, Preview 1 (SPECS 27, Interactive)
-- **Verdict:** every automated test passes (16/16 LEAF, 13/13 Node). Manual inspection found 1 visual defect in the main demo shot and 2 minor layout issues. All 3 were fixed and verified on 2026-12-05 (see Fix status).
+- **Verdict (before the redesign):** every automated test passes (16/16 LEAF, 13/13 Node). Manual inspection found 1 visual defect in the main demo shot and 2 minor layout issues. All 3 were fixed and verified on 2026-12-05 (see Fix status).
+- **Redesign to match the concept video (2026-12-05), verified in Lens Studio:** compile clean, no runtime errors or warnings, **LEAF 16/16 pass**, Node 13/13. Preview 1 captures match the video's layout (see the next section). Project saved.
 
-## Automated results
+## Concept-video redesign (2026-12-05): status
+What changed is listed in `devpost/design-brief.md` under "Revision: concept video". In short: sample air 31 °C → cloud floor 1,250 m; cloud A 4.8 km away, 1.6 km wide, 925 m thick; one elephant is 6 t. There is a teal result panel with elephant icons, a cyan box with sky labels, and a 12 cm beaker with falling rain drops.
+
+Lens Studio was closed while the code was written, so the scene's script values were first written into `Assets/Scene.scene` by hand. Later the same day, CloudScale was opened in the running Lens Studio. It loaded these values. The panel's `glowMaterial` was set again in the editor, and the project was saved from Lens Studio:
+- result panel: `glowMaterial` wired; size 24 × 21.5 cm; button text 30; teal colours
+- beaker: 12 cm tall, 4.2 cm radius, 2.6 s fill, drop radius 0.38
+- marks: dot size 1.4; cyan and white colours; line width 0.12°
+- controller: air 31; panel 2° below the cloud base with a 1.5° gap; beaker 60 cm away and 9° down
+
+| Check | Result |
+|---|---|
+| Node unit tests, new numbers (`node --test tests/cloudmath.test.mjs`) | **13/13 pass** |
+| Replay of the LEAF marks through the real `CloudScaleState` + `CloudMath` in Node (no Lens Studio) | All expected values match. Start: 1,250 m, grid 5,000 cm. Base mark: 4,800 m; "Cloud floor · 1,250 m" / "4.8 km away". Four marks: 1,600 m, 925 m, 619,941 kg, 103 elephants; panel "This cloud holds / ≈ 620 tonnes of water / ≈ 100 elephants", 7 icons, "1.6 km wide", range "310 t to 1,240 t". Rain: 0.4625 mm, "0.5 mm of rain". Dew 25: 750 m, grid 3,000 cm, 2,880 m, weight ×0.216, "≈ 130 tonnes of water". Clouds B and C unchanged. |
+| Storm in the 12 cm beaker | Found in the replay: 1.85 mm needs 18.5 cm at ×100. Fixed: the water stops at the rim and the label adds "overflows the beaker". |
+| TypeScript compile in Lens Studio (`RecompileTypeScriptTool`) | **clean on the first try.** Runtime log after a Preview 1 refresh: no errors or warnings. |
+| Scene values in the editor | CloudScale was opened in the running Lens Studio. It loaded the hand-edited values. One exception: the result panel's new `glowMaterial` input was empty, because the input did not exist when the scene loaded. It was set in the editor (CloudScaleGlowMat), so the elephant icons show. |
+| LEAF 16 scenarios in preview (camera reset to yaw 0) | **16/16 pass** (c1–c5, qa01–qa11). Logged values: grid 5,000 cm; 4,800 m; "Cloud floor · 1,250 m" / "4.8 km away" on the panel and in the sky; 1,600 m, 925 m, 619,941 kg (0.01% off), 103 elephants, 7 icons; "This cloud holds / ≈ 620 tonnes of water / ≈ 100 elephants"; "1.6 km wide"; Towering ×2.00; 0.4625 mm, "0.5 mm of rain", ×100 label, 19 drops falling; journal 1,250 m / 620 t; dew 25 → grid 3,000 cm; range "310 t to 1,240 t"; dew 25 → 2,880 m, ×0.216, "≈ 130 tonnes of water"; B and C 0.00% off; real Towering / Fair / Rain / Undo / Save buttons and the dew slider drag. |
+| Visual check in Preview 1 against the concept video (camera pitched up about 12°, as a user looks at the cloud) | **PASS.** Base mark: white floor line with "Cloud floor · 1,250 m" under it, "4.8 km away" at its left end, and the teal panel beside the cloud. Four marks: cyan box with glowing corner dots, faint centre cross, "1.6 km wide" dimension line, "4.8 km away" height bracket left of the box, and the panel with "This cloud holds ≈ 620 tonnes of water ≈ 100 elephants" and 7 elephants. Rain: drops fall from the cloud base into the beaker, which reads "0.5 mm of rain" on the water line (fill stretched to 30 s for this one capture, then restored to 2.6 s). Storm, pressed with a real SIK pinch at the button: the panel reads "≈ 2,500 tonnes of water ≈ 410 elephants", the beaker fills to the rim, and the label reads "1.9 mm of rain / overflows the beaker". |
+| Save | `model.project.save()` at 09:43. The first try failed because `Scene.scene` was briefly locked; the retry succeeded. `Assets/Scene.scene` on disk has every value above. `glassSeconds` is 8 and `fillSeconds` is 2.6 (both were raised only for the captures). |
+
+Notes from the visual check (not failures):
+- The beaker sits 9° below eye level, and the cloud base is about 15° above. So on real glasses (a smaller view than the preview panel) the user looks down to the beaker and back up to the cloud. The drops connect the two. Feel unproven.
+- In the base-mark state, the panel keeps an empty band where the elephant icons will appear after four marks.
+- In the rain shot, a few drops pass over the "If all its water fell as rain" title for the 2.6 s fill.
+
+## Automated results (before the redesign: sample air 29 °C → 1,000 m)
 
 ### Node unit tests (`node --test tests/cloudmath.test.mjs`): 13/13 pass
 These cover:

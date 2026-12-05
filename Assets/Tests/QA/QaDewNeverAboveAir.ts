@@ -25,7 +25,7 @@ export class QaDewNeverAboveAir extends Scenario {
     s = c.getState()
     expect(s.airC).toBe(40)
     expect(s.dewC).toBe(0)
-    c.setAir(29)
+    c.setAir(31)
     c.setDewPoint(21)
   }
 }

@@ -3,7 +3,7 @@ import {expect} from "Leaf.lspkg/Utils/common/Expect"
 import {findSceneObjectByName, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {controller, has, markAll, near, reset} from "../CloudScaleLeafHelpers"
 
-/** Storm is 4× fair-weather; the card shows the half-to-double range. */
+/** Storm is 4× fair-weather; the panel's detail line shows the half-to-double range. */
 @component
 export class QaStormAndRange extends Scenario {
   async run(): Promise<void> {
@@ -12,7 +12,7 @@ export class QaStormAndRange extends Scenario {
     await reset(c)
     await markAll(c, "A", 4)
     const fair = c.getState().measurement
-    has("card range", c.getState().resultCardText, "range 151 t to 603 t")
+    has("panel range", c.getState().resultDetailText, "range 310 t to 1,240 t")
     c.setCloudType("storm")
     await sleep(200)
     const st = c.getState().measurement

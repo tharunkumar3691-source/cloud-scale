@@ -18,7 +18,7 @@ import {CloudScaleAirCardUI} from "./CloudScaleAirCardUI"
 import {CloudScaleAudio} from "./CloudScaleAudio"
 import {CloudScaleFloorGrid} from "./CloudScaleFloorGrid"
 import {CloudScaleGlassUI} from "./CloudScaleGlassUI"
-import {CloudScaleMarks, MarkView} from "./CloudScaleMarks"
+import {CloudScaleMarks, MarkLabels, MarkView} from "./CloudScaleMarks"
 import {CloudScaleOutOfViewArrow} from "./CloudScaleOutOfViewArrow"
 import {CloudKeyPoints, CloudScalePreviewSky} from "./CloudScalePreviewSky"
 import {CloudScaleResultCardUI} from "./CloudScaleResultCardUI"
@@ -38,6 +38,9 @@ export interface CloudScaleSnapshot {
   cloudType: CloudType
   resultCardVisible: boolean
   resultCardText: string
+  resultDetailText: string
+  elephantIcons: number
+  skyLabels: MarkLabels
   resultTitleText: string
   nextPromptText: string
   glassVisible: boolean
@@ -102,7 +105,7 @@ export class CloudScaleController extends BaseScriptComponent {
   @ui.group_start("STAND-IN sample air (live weather on real glasses)")
   @input
   @hint("STAND-IN: hard-coded sample air temperature for the demo (°C). Real glasses would fetch it live.")
-  sampleAirC: number = 29
+  sampleAirC: number = 31
 
   @input
   @hint("STAND-IN: hard-coded sample dew point for the demo (°C). Real glasses would fetch it live.")
@@ -116,8 +119,16 @@ export class CloudScaleController extends BaseScriptComponent {
   cardDistance: number = 110
 
   @input
-  @hint("Result card sits this many degrees below the measured cloud")
-  cardBelowDeg: number = 10
+  @hint("Result panel centre sits this many degrees below the cloud base")
+  cardBelowDeg: number = 2
+
+  @input
+  @hint("Gap in degrees between the cloud's right edge and the result panel")
+  cardGapDeg: number = 1.5
+
+  @input
+  @hint("Half-width in degrees assumed for the cloud before its right edge is marked")
+  cardDefaultHalfCloudDeg: number = 8
 
   @input
   @hint("Air card distance (cm)")
@@ -132,12 +143,12 @@ export class CloudScaleController extends BaseScriptComponent {
   airLeftDeg: number = 22
 
   @input
-  @hint("Glass distance (cm)")
-  glassDistance: number = 80
+  @hint("Beaker distance (cm), straight below the measured cloud")
+  glassDistance: number = 60
 
   @input
-  @hint("Glass: degrees below eye level")
-  glassBelowDeg: number = 30
+  @hint("Beaker centre: degrees below eye level")
+  glassBelowDeg: number = 9
 
   @input
   @hint("Seconds before the glass fades out")
@@ -198,10 +209,10 @@ export class CloudScaleController extends BaseScriptComponent {
     const res = this.state.addMark({x: p.x, y: p.y, z: p.z}, {x: eye.x, y: eye.y, z: eye.z})
     if (res.accepted) {
       this.audio.playPing()
-      if (res.kind === "base" || !hadMarks) this.placeResultCard(new vec3(p.x, p.y, p.z).sub(eye), eye)
+      this.placeResultCard(eye)
     } else if (!hadMarks) {
       // Refused (too close to the horizon): show the reason where the user was looking.
-      this.placeResultCard(new vec3(p.x, p.y, p.z).sub(eye), eye)
+      this.placeResultCard(eye, new vec3(p.x, p.y, p.z).sub(eye))
     }
     this.hideGlass()
     this.refreshMarks()
@@ -210,6 +221,7 @@ export class CloudScaleController extends BaseScriptComponent {
 
   undoLastMark(): void {
     this.state.undoLastMark()
+    if (this.state.marks.length > 0) this.placeResultCard(this.eyePos())
     this.hideGlass()
     this.refreshMarks()
     this.refreshResult()
@@ -267,6 +279,9 @@ export class CloudScaleController extends BaseScriptComponent {
       cloudType: this.state.type,
       resultCardVisible: this.resultCard.isVisible,
       resultCardText: this.resultCard.resultText,
+      resultDetailText: this.resultCard.detailString,
+      elephantIcons: this.resultCard.elephantIconsShown,
+      skyLabels: {floor: this.marks.labelText("floor"), away: this.marks.labelText("away"), wide: this.marks.labelText("wide")},
       resultTitleText: this.state.resultTitleText(),
       nextPromptText: this.resultCard.promptString,
       glassVisible: this.glass.isVisible,
@@ -290,6 +305,7 @@ export class CloudScaleController extends BaseScriptComponent {
     this.floorGrid.brighten()
     // Keep the dragged slider where the hand is; move the other one only if it was clamped.
     this.refreshAir(this.state.dewC !== dewBefore ? null : moving)
+    this.refreshMarks()
     this.refreshResult()
   }
 
@@ -298,6 +314,7 @@ export class CloudScaleController extends BaseScriptComponent {
     this.floorGrid.brighten()
     const clamped = Math.round(dewC) > this.state.dewC
     this.refreshAir(clamped ? null : moving)
+    this.refreshMarks()
     this.refreshResult()
   }
 
@@ -311,12 +328,13 @@ export class CloudScaleController extends BaseScriptComponent {
 
   private refreshMarks(): void {
     const views: MarkView[] = this.state.marks.map((r) => ({kind: r.kind, point: r.point, eye: r.eye}))
-    this.marks.setMarks(views)
+    const s = this.state
+    this.marks.setMarks(views, {floor: s.floorLabel(), away: s.awayLabel(), wide: s.wideLabel()})
   }
 
   private refreshResult(): void {
     const s = this.state
-    this.resultCard.setContent(s.resultTitleText(), s.resultCardText(), s.nextPromptText(), s.factText())
+    this.resultCard.setContent(s.resultCardText(), s.resultDetailText(), s.nextPromptText(), s.elephantIconCount())
     this.resultCard.setSelectedType(s.type)
     const show = s.marks.length > 0 || s.notice !== null
     this.resultCard.setVisible(show)
@@ -327,16 +345,50 @@ export class CloudScaleController extends BaseScriptComponent {
     this.airCard.setJournal(this.state.journalText())
   }
 
+  /**
+   * The beaker floats straight below the measured cloud, about 60 cm away and 9° below
+   * eye level. Drops start on the line from the eye to the cloud base, at the beaker's
+   * distance, so in view they fall out of the cloud into the beaker.
+   */
   private showGlass(): void {
     const eye = this.eyePos()
-    const fwd = this.flatForward()
+    const baseDir = this.markDir("base")
+    let fwd = this.flatForward()
+    if (baseDir) {
+      const flat = new vec3(baseDir.x, 0, baseDir.z)
+      if (flat.length > 1e-4) fwd = flat.normalize()
+    }
     const below = this.glassBelowDeg * DEG
     const centre = eye.add(fwd.uniformScale(Math.cos(below) * this.glassDistance)).add(new vec3(0, -Math.sin(below) * this.glassDistance, 0))
-    // The glass origin is its base; centre the 20 cm glass on the target point.
-    const base = centre.add(new vec3(0, -10, 0))
+    // The beaker origin is its base; centre it on the target point.
+    const base = centre.add(new vec3(0, -this.glass.glassHeight / 2, 0))
     const toEye = new vec3(eye.x - base.x, 0, eye.z - base.z).normalize()
-    this.glass.show(base, quat.lookAt(toEye, vec3.up()), this.state.glassLevelCm(), this.state.glassText())
+    let rainFrom: vec3 | null = null
+    let spread = 0
+    if (baseDir) {
+      const d = baseDir.normalize()
+      const reach = base.sub(eye).length
+      rainFrom = eye.add(d.uniformScale(reach))
+      const left = this.markDir("left")
+      const right = this.markDir("right")
+      const halfDeg = left && right ? this.angleDeg(left, right) / 2 : 4
+      spread = 2 * reach * Math.tan(Math.min(halfDeg, 12) * 0.7 * DEG)
+    }
+    this.glass.show(base, quat.lookAt(toEye, vec3.up()), this.state.glassLevelCm(), this.state.glassText(), rainFrom, spread)
     this.glassShownAt = getTime()
+  }
+
+  /** Direction from the eye to a stored mark, or null. */
+  private markDir(kind: "base" | "left" | "right" | "top"): vec3 | null {
+    for (const r of this.state.marks) {
+      if (r.kind === kind) return new vec3(r.point.x - r.eye.x, r.point.y - r.eye.y, r.point.z - r.eye.z)
+    }
+    return null
+  }
+
+  private angleDeg(a: vec3, b: vec3): number {
+    const c = a.normalize().dot(b.normalize())
+    return Math.acos(Math.max(-1, Math.min(1, c))) / DEG
   }
 
   private hideGlass(): void {
@@ -347,13 +399,22 @@ export class CloudScaleController extends BaseScriptComponent {
 
   // ------------------------------------------------------------------ placement
 
-  /** 110 cm from the eye, in the direction of the cloud but 10° below it, facing the user. */
-  private placeResultCard(dirToCloud: vec3, eye: vec3): void {
-    const d = dirToCloud.normalize()
-    let flat = new vec3(d.x, 0, d.z)
-    flat = flat.length > 1e-4 ? flat.normalize() : this.flatForward()
-    const e = Math.asin(Math.max(-1, Math.min(1, d.y))) - this.cardBelowDeg * DEG
-    const dir = flat.uniformScale(Math.cos(e)).add(new vec3(0, Math.sin(e), 0))
+  /**
+   * The panel sits 110 cm away just right of the cloud, as in the concept video: its left
+   * edge a small gap right of the cloud's right edge (or of an assumed half-width before
+   * that edge is marked), its centre a little below the cloud base, facing the user.
+   */
+  private placeResultCard(eye: vec3, fallbackDir: vec3 | null = null): void {
+    const base = this.markDir("base") ?? fallbackDir
+    if (!base) return
+    const az = (v: vec3): number => Math.atan2(v.x, -v.z)
+    const el = (v: vec3): number => Math.asin(Math.max(-1, Math.min(1, v.normalize().y)))
+    const right = this.markDir("right")
+    const rightAz = right ? az(right) : az(base) + this.cardDefaultHalfCloudDeg * DEG
+    const halfPanel = Math.atan(this.resultCard.cardWidth / 2 / this.cardDistance)
+    const a = rightAz + this.cardGapDeg * DEG + halfPanel
+    const e = el(base) - this.cardBelowDeg * DEG
+    const dir = new vec3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e))
     const pos = eye.add(dir.uniformScale(this.cardDistance))
     const t = this.resultCard.getSceneObject().getTransform()
     t.setWorldPosition(pos)

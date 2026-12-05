@@ -27,12 +27,12 @@ export const MIN_ELEVATION_DEG = 3;
 export const TOO_LOW_MESSAGE = "Too close to the horizon to measure";
 /** Thickness never goes below this. */
 export const MIN_THICKNESS_M = 100;
-/** One adult elephant (default). */
-export const ELEPHANT_KG = 5000;
+/** One adult elephant (a big adult African elephant is about 6 t). */
+export const ELEPHANT_KG = 6000;
 /** The preview sky shows clouds at 1/25 of real distance and size. */
 export const PREVIEW_SCALE = 1 / 25;
 /** Sample air for the demo (stand-in for a live weather service). */
-export const SAMPLE_AIR_C = 29;
+export const SAMPLE_AIR_C = 31;
 export const SAMPLE_DEW_POINT_C = 21;
 /** Slider ranges from the brief. */
 export const AIR_MIN_C = 10;
@@ -318,15 +318,32 @@ function groupThousands(n: number): string {
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-/** 1000 → "1,000 m"; 3500 → "3.5 km". */
+/** 925 → "925 m"; 1600 → "1.6 km"; 4800 → "4.8 km". */
 export function formatLength(m: number): string {
   if (!isFinite(m)) return "–";
-  if (Math.abs(m) >= 2000) return (m / 1000).toFixed(1) + " km";
-  if (Math.abs(m) >= 1000) return (m / 1000).toFixed(2) + " km";
+  if (Math.abs(m) >= 1000) return (m / 1000).toFixed(1) + " km";
   return groupThousands(m) + " m";
 }
 
-/** Height always in metres: "1,000 m". */
+/** Rounds to two significant figures for "about" numbers: 103 → 100, 619.9 → 620, 1,239 → 1,200. */
+export function roundAbout(n: number): number {
+  if (!isFinite(n) || n === 0) return n;
+  const mag = Math.pow(10, Math.floor(Math.log10(Math.abs(n))) - 1);
+  return Math.round(n / mag) * mag;
+}
+
+/** "≈ 620 tonnes of water" */
+export function aboutTonnesLine(kg: number): string {
+  return "≈ " + groupThousands(roundAbout(kg / 1000)) + " tonnes of water";
+}
+
+/** "≈ 100 elephants" */
+export function aboutElephantsLine(count: number): string {
+  const n = Math.max(1, roundAbout(count));
+  return "≈ " + groupThousands(n) + (n === 1 ? " elephant" : " elephants");
+}
+
+/** Height always in metres: "1,250 m". */
 export function formatHeight(m: number): string {
   return groupThousands(m) + " m";
 }
@@ -347,7 +364,7 @@ export function formatTemp(c: number): string {
   return Math.round(c) + " °C";
 }
 
-/** "Air 29 °C · dew point 21 °C → cloud floor 1,000 m" */
+/** "Air 31 °C · dew point 21 °C → cloud floor 1,250 m" */
 export function airLine(airC: number, dewC: number): string {
   return (
     "Air " + formatTemp(airC) + " · dew point " + formatTemp(dewC) + " → cloud floor " + formatHeight(cloudBaseM(airC, dewC))
@@ -371,9 +388,9 @@ export interface CloudSpec {
 }
 
 export const PREVIEW_CLOUDS: CloudSpec[] = [
-  { id: "A", label: "Cloud A", azimuthDeg: 0, baseM: 1000, horizontalM: 3500, widthM: 1200, thicknessM: 800, type: "fair" },
-  { id: "B", label: "Cloud B", azimuthDeg: 30, baseM: 1000, horizontalM: 6000, widthM: 2000, thicknessM: 2500, type: "towering" },
-  { id: "C", label: "Cloud C", azimuthDeg: -35, baseM: 1000, horizontalM: 2500, widthM: 600, thicknessM: 400, type: "fair" },
+  { id: "A", label: "Cloud A", azimuthDeg: 0, baseM: 1250, horizontalM: 4800, widthM: 1600, thicknessM: 925, type: "fair" },
+  { id: "B", label: "Cloud B", azimuthDeg: 30, baseM: 1250, horizontalM: 6000, widthM: 2000, thicknessM: 2500, type: "towering" },
+  { id: "C", label: "Cloud C", azimuthDeg: -35, baseM: 1250, horizontalM: 2500, widthM: 600, thicknessM: 400, type: "fair" },
 ];
 
 export interface CloudLayoutCm {

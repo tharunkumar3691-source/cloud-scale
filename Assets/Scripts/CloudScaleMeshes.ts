@@ -336,3 +336,68 @@ export function buildScaleTicks(heightCm: number, stepCm: number, majorEvery: nu
   }
   return acc.build()
 }
+
+/** Filled ellipse (fan) in the XY plane at z. */
+function ellipseFan(acc: MeshAccum, cx: number, cy: number, rx: number, ry: number, z: number, c: RGBA, n: number = 24): void {
+  const mid = acc.vertex(cx, cy, z, c)
+  const ring: number[] = []
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2
+    ring.push(acc.vertex(cx + rx * Math.cos(a), cy + ry * Math.sin(a), z, c))
+  }
+  for (let i = 0; i < n; i++) acc.tri(mid, ring[i], ring[i + 1])
+}
+
+/** Axis-aligned filled rectangle in the XY plane at z. */
+function rect(acc: MeshAccum, x0: number, y0: number, x1: number, y1: number, z: number, c: RGBA): void {
+  const a = acc.vertex(x0, y0, z, c)
+  const b = acc.vertex(x1, y0, z, c)
+  const d = acc.vertex(x1, y1, z, c)
+  const e = acc.vertex(x0, y1, z, c)
+  acc.quad(a, b, d, e)
+}
+
+/**
+ * Flat elephant icon facing left, in the XY plane (faces +Z), about 1 unit wide
+ * and 0.8 tall, centred on the origin. `ear` is drawn slightly in front.
+ */
+export function buildElephant(body: RGBA, ear: RGBA): RenderMesh {
+  const acc = new MeshAccum()
+  ellipseFan(acc, 0.08, 0.06, 0.36, 0.24, 0, body) // body
+  ellipseFan(acc, -0.3, 0.14, 0.19, 0.18, 0, body) // head
+  for (const x of [-0.16, -0.02, 0.15, 0.29]) rect(acc, x - 0.055, -0.36, x + 0.055, -0.05, 0, body) // legs
+  // Trunk: a tapering ribbon curling down from the head.
+  const pts = [
+    new vec3(-0.44, 0.1, 0),
+    new vec3(-0.52, 0.0, 0),
+    new vec3(-0.55, -0.12, 0),
+    new vec3(-0.55, -0.24, 0),
+    new vec3(-0.5, -0.32, 0)
+  ]
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = pts[i + 1].sub(pts[i]).normalize()
+    const side = new vec3(-d.y, d.x, 0)
+    const w0 = 0.12 - i * 0.015
+    acc.ribbon(pts[i], pts[i + 1], side, side, w0, w0 - 0.015, body, body)
+  }
+  // Tail.
+  acc.ribbon(new vec3(0.43, 0.1, 0), new vec3(0.5, -0.08, 0), new vec3(1, 0.3, 0).normalize(), new vec3(1, 0.3, 0).normalize(), 0.04, 0.03, body, body)
+  ellipseFan(acc, -0.2, 0.15, 0.12, 0.16, 0.002, ear) // ear, in front
+  return acc.build()
+}
+
+/** Raindrop in the XY plane (faces +Z): round bottom of radius 1 at the origin, tip at y = 2.2. */
+export function buildRainDrop(core: RGBA, edge: RGBA): RenderMesh {
+  const acc = new MeshAccum()
+  const mid = acc.vertex(0, 0.15, 0, core)
+  const ring: number[] = [acc.vertex(0, 2.2, 0, edge)]
+  const n = 20
+  // From 150° round the bottom to 390° (= 30°), so the tip joins the upper flanks.
+  for (let i = 0; i <= n; i++) {
+    const a = ((150 + (240 * i) / n) * Math.PI) / 180
+    ring.push(acc.vertex(Math.cos(a), Math.sin(a), 0, edge))
+  }
+  ring.push(ring[0])
+  for (let i = 0; i < ring.length - 1; i++) acc.tri(mid, ring[i], ring[i + 1])
+  return acc.build()
+}

@@ -30,7 +30,7 @@ export class QaRealButtonsAndSlider extends Scenario {
     await ui.trigger(btn("RainButton"))
     await sleep(500)
     expect(c.getState().glassVisible).toBe(true)
-    has("glass via button", c.getState().glassText, "0.4 mm")
+    has("glass via button", c.getState().glassText, "0.5 mm")
     await ui.trigger(btn("UndoButton"))
     await sleep(400)
     expect(c.getState().marksDone).toBe(3)

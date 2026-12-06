@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/15712a28-b758-49f7-bbd9-6048fdc15953>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> d9ba861d-4fa6-455b-973b-9ab90c6ba7aa
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> d9ba861d-4fa6-455b-973b-9ab90c6ba7aa
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 8cc63b89-e285-457b-9cf0-9419e80bbe09
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/8cc63b89-e285-457b-9cf0-9419e80bbe09>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 9875d5f0-abe3-4342-86be-518aa52b4138
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    autoPlay: false
+    camera: false
+    controller: false
+    startDelay: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - controller: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      autoPlay: false
+      startDelay: 1.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 controller {"hint":"The Cloud Scale controller"}'
+    - '// @input SceneObject camera {"hint":"The world camera object (its rotation frames each shot in a still-image preview)"}'
+    - '// @input bool autoPlay {"hint":"Play the demo walkthrough automatically in the editor preview (for recording only)"}'
+    - '// @input float startDelay = 1.5 {"hint":"Seconds to wait after start before the first shot"}'

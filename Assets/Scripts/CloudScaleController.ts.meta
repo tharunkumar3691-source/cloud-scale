@@ -52,6 +52,7 @@
     resultCard: false
     sampleAirC: false
     sampleDewPointC: false
+    squeezeView: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -69,8 +70,9 @@
       resultCard: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       airCard: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       glass: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      arrow: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
-      audio: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      squeezeView: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      arrow: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
       sampleAirC: !<float> 29.000000
       sampleDewPointC: !<float> 21.000000
       cardDistance: !<float> 110.000000
@@ -99,8 +101,9 @@
     - '// @input AssignableType_4 resultCard {"hint":"Result card (UI Kit)"}'
     - '// @input AssignableType_5 airCard {"hint":"Air card with sliders and the Cloud Journal (UI Kit)"}'
     - '// @input AssignableType_6 glass {"hint":"Measuring glass"}'
-    - '// @input AssignableType_7 arrow {"hint":"Out-of-view arrow pointing back to the result card"}'
-    - '// @input AssignableType_8 audio {"hint":"Sound cues"}'
+    - "// @input AssignableType_7 squeezeView {\"hint\":\"\\\"Squeeze it\\\": the cloud's water as one true-scale ball\"}"
+    - '// @input AssignableType_8 arrow {"hint":"Out-of-view arrow pointing back to the result card"}'
+    - '// @input AssignableType_9 audio {"hint":"Sound cues"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"STAND-IN sample air (live weather on real glasses)"}'

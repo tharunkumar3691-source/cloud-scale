@@ -401,3 +401,271 @@ export function buildRainDrop(core: RGBA, edge: RGBA): RenderMesh {
   for (let i = 0; i < ring.length - 1; i++) acc.tri(mid, ring[i], ring[i + 1])
   return acc.build()
 }
+
+/**
+ * Photo-like cumulus made of soft textured puffs (impostor sprites), for the
+ * preview stand-in sky. Each puff is a quad facing `eye` (given in the cloud
+ * root's local space, cm), sorted back to front, coloured brighter on top and
+ * on the sun side, bluish-grey at the flat base. The silhouette spans
+ * x = ±D/2 at the base and reaches y = H at the crown, so the measuring box
+ * still frames it. Layout: position(3) + color(4) + texture0(2); draw with the
+ * textured CloudScaleSpriteMat (CloudPuff.png).
+ */
+export function buildCloudSprites(seed: number, D: number, H: number, eye: vec3): RenderMesh {
+  const rnd = seededRandom(seed * 31 + 7)
+  // u, v, w in units: x/z in diameters (|x| <= 0.5), y in heights (0..1); r in diameters.
+  const puffs: {x: number; y: number; z: number; r: number}[] = []
+  const minDim = Math.min(D, H * 1.6)
+  const ru = (lo: number, hi: number): number => (lo + rnd() * (hi - lo)) * minDim / D
+  // Flat base: many puffs whose lower edge sits on y = 0.
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2
+    const r = ru(0.11, 0.16)
+    const d = Math.sqrt(rnd()) * (0.5 - r * 0.8)
+    puffs.push({x: d * Math.cos(a), y: -1, z: d * Math.sin(a), r})
+  }
+  for (const sx of [-1, 1]) {
+    const r = ru(0.12, 0.14)
+    puffs.push({x: sx * (0.5 - r * 0.78), y: -1, z: 0, r})
+  }
+  // Body.
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2
+    const d = Math.sqrt(rnd()) * 0.3
+    puffs.push({x: d * Math.cos(a), y: 0.28 + rnd() * 0.3, z: d * Math.sin(a), r: ru(0.14, 0.2)})
+  }
+  // Cauliflower tops.
+  for (let i = 0; i < 12; i++) {
+    const a = rnd() * Math.PI * 2
+    const d = Math.sqrt(rnd()) * 0.2
+    puffs.push({x: d * Math.cos(a), y: 0.58 + rnd() * 0.2, z: d * Math.sin(a), r: ru(0.1, 0.15)})
+  }
+  // Crown: its top edge reaches y = H.
+  puffs.push({x: 0, y: -2, z: 0, r: ru(0.1, 0.12)})
+
+  const VIS = 0.78 // visible radius of the puff texture as a fraction of the quad half-size
+  type Sprite = {c: vec3; half: number; col: RGBA; rot: number; dist: number}
+  const sprites: Sprite[] = []
+  const sun = new vec3(-0.5, 0.75, 0.45).normalize()
+  for (const p of puffs) {
+    const rCm = p.r * D
+    let yCm: number
+    if (p.y === -1) yCm = rCm * 0.82
+    else if (p.y === -2) yCm = H - rCm * VIS
+    else yCm = p.y * H
+    const c = new vec3(p.x * D, yCm, p.z * D)
+    const h = clamp01(yCm / H)
+    const dir = new vec3(p.x * 2, h * 2 - 0.6, p.z * 2)
+    const side = dir.length > 0.001 ? dir.normalize().dot(sun) : 0
+    const lum = clamp01(0.7 + 0.27 * h + 0.1 * side)
+    const grey = 1 - h
+    const col: RGBA = [clamp01(lum - 0.05 * grey), clamp01(lum - 0.02 * grey), clamp01(lum + 0.04 * grey), 1]
+    sprites.push({c, half: rCm / VIS, col, rot: rnd() * Math.PI * 2, dist: c.distance(eye)})
+  }
+  sprites.sort((a, b) => b.dist - a.dist)
+
+  const mb = new MeshBuilder([
+    {name: "position", components: 3},
+    {name: "color", components: 4},
+    {name: "texture0", components: 2}
+  ])
+  mb.topology = MeshTopology.Triangles
+  mb.indexType = MeshIndexType.UInt16
+  const verts: number[] = []
+  const idx: number[] = []
+  let n = 0
+  const worldUp = new vec3(0, 1, 0)
+  for (const s of sprites) {
+    const f = eye.sub(s.c).normalize()
+    let right = worldUp.cross(f)
+    right = right.length < 0.001 ? new vec3(1, 0, 0) : right.normalize()
+    const up = f.cross(right).normalize()
+    const cr = Math.cos(s.rot)
+    const sr = Math.sin(s.rot)
+    const R = right.uniformScale(cr).add(up.uniformScale(sr)).uniformScale(s.half)
+    const U = up.uniformScale(cr).sub(right.uniformScale(sr)).uniformScale(s.half)
+    const corners: [vec3, number, number][] = [
+      [s.c.sub(R).sub(U), 0, 0],
+      [s.c.add(R).sub(U), 1, 0],
+      [s.c.add(R).add(U), 1, 1],
+      [s.c.sub(R).add(U), 0, 1]
+    ]
+    for (const [p, u, v] of corners) verts.push(p.x, p.y, p.z, s.col[0], s.col[1], s.col[2], s.col[3], u, v)
+    idx.push(n, n + 1, n + 2, n, n + 2, n + 3)
+    n += 4
+  }
+  mb.appendVerticesInterleaved(verts)
+  mb.appendIndices(idx)
+  mb.updateMesh()
+  return mb.getMesh()
+}
+
+/**
+ * Preview-only daytime sky: an inward-facing dome of radius `radiusCm` around
+ * the eye, deep blue at the zenith to pale haze at the horizon. Alpha is 0 below
+ * `fadeLowDeg` and 1 above `fadeHighDeg`, so the street below stays visible.
+ */
+export function buildSkyDome(radiusCm: number, fadeLowDeg: number = 1, fadeHighDeg: number = 16): RenderMesh {
+  const acc = new MeshAccum()
+  const zen = [0.2, 0.47, 0.86]
+  const mid = [0.42, 0.66, 0.93]
+  const hor = [0.78, 0.87, 0.95]
+  const colorAt = (e: number): RGBA => {
+    const t = clamp01(e / 90)
+    let c: number[]
+    if (t < 0.22) {
+      const k = t / 0.22
+      c = [hor[0] + (mid[0] - hor[0]) * k, hor[1] + (mid[1] - hor[1]) * k, hor[2] + (mid[2] - hor[2]) * k]
+    } else {
+      const k = Math.pow((t - 0.22) / 0.78, 0.8)
+      c = [mid[0] + (zen[0] - mid[0]) * k, mid[1] + (zen[1] - mid[1]) * k, mid[2] + (zen[2] - mid[2]) * k]
+    }
+    const a = clamp01((e - fadeLowDeg) / (fadeHighDeg - fadeLowDeg))
+    return [c[0], c[1], c[2], a * a * (3 - 2 * a)]
+  }
+  const lats = [-2, 0, 1, 3, 5, 7, 9, 11, 13, 16, 20, 25, 32, 40, 50, 62, 75, 90]
+  const nLon = 48
+  const rows: number[][] = []
+  for (const e of lats) {
+    const er = (e * Math.PI) / 180
+    const row: number[] = []
+    for (let i = 0; i <= nLon; i++) {
+      const th = (i / nLon) * Math.PI * 2
+      row.push(acc.vertex(radiusCm * Math.cos(er) * Math.cos(th), radiusCm * Math.sin(er), radiusCm * Math.cos(er) * Math.sin(th), colorAt(e)))
+    }
+    rows.push(row)
+  }
+  for (let j = 0; j < rows.length - 1; j++) {
+    for (let i = 0; i < nLon; i++) acc.quad(rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i])
+  }
+  return acc.build()
+}
+
+/** Where the cloud sits inside a cut-out photo texture (UV, v = 0 at the bottom). */
+export interface PhotoFrame {
+  u0: number
+  u1: number
+  v0: number
+  v1: number
+}
+
+/**
+ * Upright photo billboard for the preview stand-in sky: one quad turned about Y
+ * to face `eye` (cloud-root local space, cm). The cloud inside the photo
+ * (`frame`) spans x = ±D/2 at y = 0 up to y = H, so the measuring box and the
+ * key points still frame it. Layout: position(3) + color(4) + texture0(2).
+ */
+export function buildCloudBillboard(D: number, H: number, eye: vec3, frame: PhotoFrame): RenderMesh {
+  let f = new vec3(eye.x, 0, eye.z)
+  f = f.length < 0.001 ? new vec3(0, 0, 1) : f.normalize()
+  const right = new vec3(0, 1, 0).cross(f).normalize()
+  const wq = D / (frame.u1 - frame.u0)
+  const hq = H / (frame.v1 - frame.v0)
+  const xl = -D / 2 - frame.u0 * wq
+  const yb = -frame.v0 * hq
+  const corner = (u: number, v: number): vec3 => right.uniformScale(xl + u * wq).add(new vec3(0, yb + v * hq, 0))
+  const mb = new MeshBuilder([
+    {name: "position", components: 3},
+    {name: "color", components: 4},
+    {name: "texture0", components: 2}
+  ])
+  mb.topology = MeshTopology.Triangles
+  mb.indexType = MeshIndexType.UInt16
+  const verts: number[] = []
+  for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+    const p = corner(u, v)
+    verts.push(p.x, p.y, p.z, 1, 1, 1, 1, u, v)
+  }
+  mb.appendVerticesInterleaved(verts)
+  mb.appendIndices([0, 1, 2, 0, 2, 3])
+  mb.updateMesh()
+  return mb.getMesh()
+}
+
+/** Unit quad in the XY plane (x, y in -0.5..0.5), facing +Z, white, UV 0..1. */
+export function buildUnitQuad(): RenderMesh {
+  const mb = new MeshBuilder([
+    {name: "position", components: 3},
+    {name: "color", components: 4},
+    {name: "texture0", components: 2}
+  ])
+  mb.topology = MeshTopology.Triangles
+  mb.indexType = MeshIndexType.UInt16
+  const verts: number[] = []
+  for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) verts.push(u - 0.5, v - 0.5, 0, 1, 1, 1, 1, u, v)
+  mb.appendVerticesInterleaved(verts)
+  mb.appendIndices([0, 1, 2, 0, 2, 3])
+  mb.updateMesh()
+  return mb.getMesh()
+}
+
+/**
+ * A ball of water seen from +Z (unit radius, front hemisphere only, so alpha blending
+ * needs no sorting). Vertex colours fake the look of a big floating water drop:
+ * clear blue-tinted core, bright fresnel rim, a sky-coloured top, a darker refracted
+ * ground band low inside, a bright caustic crescent at the bottom and a sun glint
+ * up-left. Face the object's +Z at the eye (quat.lookAt(toEye, up)).
+ */
+export function buildWaterBall(rings: number = 40, segs: number = 56): RenderMesh {
+  const acc = new MeshAccum()
+  const sun = new vec3(-0.42, 0.62, 0.66).normalize()
+  const idx: number[][] = []
+  const mix = (a: number[], b: number[], t: number): number[] => a.map((v, k) => v + (b[k] - v) * t)
+  for (let i = 0; i <= rings; i++) {
+    // polar angle from the view axis: 0 = facing the eye, 90° = silhouette
+    const th = ((i / rings) * 92 * Math.PI) / 180
+    const row: number[] = []
+    for (let j = 0; j <= segs; j++) {
+      const ph = (j / segs) * Math.PI * 2
+      const n = new vec3(Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th))
+      const ndv = Math.max(0, n.z)
+      const fres = Math.pow(1 - ndv, 2.2)
+      const inner = 1 - fres
+      let c = mix([0.42, 0.63, 0.84, 0.6], [0.86, 0.95, 1.0, 0.95], fres)
+      // A water ball is a lens: it shows the world upside down, so the ground
+      // (dark green-grey, with a sharp inverted horizon) fills the top inside and
+      // the bright sky the bottom.
+      const sstep = (e0: number, e1: number, x: number): number => {
+        const t = clamp01((x - e0) / (e1 - e0))
+        return t * t * (3 - 2 * t)
+      }
+      const groundW = sstep(0.08, 0.3, n.y) * inner
+      c = mix(c, [0.2, 0.27, 0.23, 0.86], groundW * 0.85)
+      c = mix(c, [0.36, 0.42, 0.36, 0.86], sstep(0.55, 0.95, n.y) * inner * 0.5)
+      c = mix(c, [0.8, 0.9, 1.0, 0.74], sstep(0.0, 0.55, -n.y) * inner * 0.8)
+      // caustic crescent: light focused through the ball, low and inside the rim
+      const cr = Math.max(0, -n.y - 0.5) * Math.max(0, 1 - Math.abs(ndv - 0.42) * 3)
+      c = mix(c, [1, 1, 1, 0.96], Math.min(1, cr * 2.4))
+      // sun glint
+      const spec = Math.pow(Math.max(0, n.dot(sun)), 60)
+      c = mix(c, [1, 1, 1, 1], Math.min(1, spec * 1.4))
+      row.push(acc.vertex(n.x, n.y, n.z, [c[0], c[1], c[2], clamp01(c[3])]))
+    }
+    idx.push(row)
+  }
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < segs; j++) acc.quad(idx[i][j], idx[i + 1][j], idx[i + 1][j + 1], idx[i][j + 1])
+  }
+  return acc.build()
+}
+
+/** Flat rounded-corner panel (w × h, corner radius r), centred, facing +Z. */
+export function buildRoundedPanel(w: number, h: number, r: number, color: RGBA): RenderMesh {
+  const acc = new MeshAccum()
+  const centre = acc.vertex(0, 0, 0, color)
+  const pts: number[] = []
+  const corners = [
+    [w / 2 - r, h / 2 - r, 0],
+    [-w / 2 + r, h / 2 - r, 90],
+    [-w / 2 + r, -h / 2 + r, 180],
+    [w / 2 - r, -h / 2 + r, 270]
+  ]
+  for (const [cx, cy, a0] of corners) {
+    for (let k = 0; k <= 6; k++) {
+      const a = ((a0 + (90 * k) / 6) * Math.PI) / 180
+      pts.push(acc.vertex(cx + r * Math.cos(a), cy + r * Math.sin(a), 0, color))
+    }
+  }
+  for (let i = 0; i < pts.length; i++) acc.tri(centre, pts[i], pts[(i + 1) % pts.length])
+  return acc.build()
+}

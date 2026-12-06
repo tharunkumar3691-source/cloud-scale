@@ -34,8 +34,19 @@
     cloudB: false
     cloudC: false
     cloudMaterial: false
+    cloudPhotoA: false
+    cloudPhotoB: false
     colliderPadding: false
     debugColliders: false
+    photoFitAspect: false
+    photoOffsetY: false
+    showSkyBackdrop: false
+    skyMaterial: false
+    skyPhoto: false
+    spriteMaterial: false
+    worldPhotoCloudPx: false
+    worldSkyDistance: false
+    worldSkyPhoto: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -50,8 +61,19 @@
       cloudB: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       cloudC: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       cloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      spriteMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cloudPhotoA: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      cloudPhotoB: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      skyMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      skyPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      worldSkyPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      worldPhotoCloudPx: !<Vec4> {x: 257.000000, y: 725.000000, z: 800.000000, w: 526.000000}
+      worldSkyDistance: !<float> 45000.000000
+      photoFitAspect: 0.876000
+      photoOffsetY: 0.140000
       colliderPadding: 0.040000
       debugColliders: false
+      showSkyBackdrop: true
   ScriptTypes:
     -
       {}
@@ -64,9 +86,20 @@
     - '// @input SceneObject cloudB {"hint":"Authored root for cloud B (towering cumulus, 30° right)"}'
     - '// @input SceneObject cloudC {"hint":"Authored root for cloud C (small cumulus, 35° left)"}'
     - '// @input Asset.Material cloudMaterial {"hint":"Vertex-colour unlit material used for the cloud domes"}'
+    - '// @input Asset.Material spriteMaterial {"hint":"Textured puff material (CloudScaleSpriteMat). When set, clouds are drawn as soft photo-like puffs instead of domes."}'
+    - '// @input Asset.Texture cloudPhotoA {"hint":"Cut-out photo of a fair-weather cumulus (used for clouds A and C with spriteMaterial)."}'
+    - '// @input Asset.Texture cloudPhotoB {"hint":"Cut-out photo of a towering cumulus (used for cloud B with spriteMaterial)."}'
+    - '// @input Asset.Material skyMaterial {"hint":"Alpha-blended vertex-colour material for the daytime sky backdrop (editor preview only; never on glasses)."}'
+    - '// @input Asset.Texture skyPhoto {"hint":"Optional real sky photo for demo recording with a still-image (Multimedia) preview: drawn full-frame behind everything, locked to the view. Leave empty for the moving Interactive preview. Editor preview only."}'
+    - "// @input Asset.Texture worldSkyPhoto {\"hint\":\"Optional real sky photo fixed in the world (editor preview only): a flat backdrop far ahead whose photographed cloud is fitted to cloud A's key points, so marks land on the real-looking cloud. When set, the cut-out cloud visuals are hidden (hit volumes stay).\"}"
+    - '// @input vec4 worldPhotoCloudPx = {257,725,800,526} {"hint":"Photographed cloud in worldSkyPhoto, in texture pixels: left x, right x, base row, top row."}'
+    - '// @input float worldSkyDistance = 45000 {"hint":"Distance (cm) of the world sky photo plane from the eye (clamped to the camera far plane)."}'
+    - '// @input float photoFitAspect = 0.876 {"hint":"Width/height of the area the sky photo must fill. The Specs display window in the preview is about 0.876; 0 = the whole camera view."}'
+    - '// @input float photoOffsetY = 0.14 {"hint":"Moves the sky photo down by this fraction of its height (shows more sky, less ground)."}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float colliderPadding = 0.04 {"hint":"Collider padding around each dome (fraction). Only the ray direction is used for maths, so padding never biases results.", "widget":"slider", "min":0, "max":0.1, "step":0.01}'
     - '// @input bool debugColliders {"hint":"Show the colliders as wireframes (debug)."}'
+    - '// @input bool showSkyBackdrop = true {"hint":"Draw a blue daytime sky behind the clouds in the Lens Studio preview. Never drawn on glasses, where the real sky is."}'
     - '// @ui {"widget":"group_end"}'

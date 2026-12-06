@@ -34,7 +34,10 @@ import {
   formatTonnes,
   glassLevelCm,
   measure,
-  nextMark
+  nextMark,
+  squeezeCompareLine,
+  squeezeLine,
+  waterBallDiameterM
 } from "./Core/CloudMath"
 
 export interface MarkRecord {
@@ -59,8 +62,16 @@ export interface AddMarkResult {
 }
 
 export const JOURNAL_MAX = 3
-export const ALL_MARKS_DONE_PROMPT = "All four marks done. Try Rain it out."
+export const ALL_MARKS_DONE_PROMPT = "All four marks done. Try Rain it out or Squeeze it."
 export const NEED_ALL_MARKS_FOR_RAIN = "Mark all four points first, then Rain it out."
+export const NEED_ALL_MARKS_FOR_SQUEEZE = "Mark all four points first, then Squeeze it."
+
+/** "Squeeze it": the cloud's water as one ball (numbers from CloudMath). */
+export interface SqueezeResult {
+  diameterM: number
+  line1: string
+  line2: string
+}
 export const NEED_A_MARK_TO_SAVE = "Mark a cloud first, then Save to journal."
 
 export class CloudScaleState {
@@ -151,6 +162,17 @@ export class CloudScaleState {
     this.notice = null
     this.rainShownMm = m.rainMm
     return m.rainMm
+  }
+
+  /** All the cloud's water as one ball; null (and a notice) until the weight is known. */
+  squeeze(): SqueezeResult | null {
+    const m = this.measurement()
+    if (m.waterKg === undefined) {
+      this.notice = NEED_ALL_MARKS_FOR_SQUEEZE
+      return null
+    }
+    this.notice = null
+    return {diameterM: waterBallDiameterM(m.waterKg), line1: squeezeLine(m.waterKg), line2: squeezeCompareLine(m.waterKg)}
   }
 
   clearRain(): void {

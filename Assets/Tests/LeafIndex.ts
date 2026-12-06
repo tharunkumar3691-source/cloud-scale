@@ -4,6 +4,7 @@ import {CloudScaleBaseMarkScenario} from "./CloudScaleBaseMarkScenario"
 import {CloudScaleFourMarksScenario} from "./CloudScaleFourMarksScenario"
 import {CloudScaleJournalDewScenario} from "./CloudScaleJournalDewScenario"
 import {CloudScaleRainScenario} from "./CloudScaleRainScenario"
+import {CloudScaleSqueezeScenario} from "./CloudScaleSqueezeScenario"
 import {CloudScaleStartScenario} from "./CloudScaleStartScenario"
 import {QaRainNeedsFourMarks} from "./QA/QaRainNeedsFourMarks"
 import {QaSaveNeedsAMark} from "./QA/QaSaveNeedsAMark"
@@ -26,6 +27,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "c3-four-marks-towering", typename: CloudScaleFourMarksScenario.getTypeName()},
     {id: "c4-rain-glass", typename: CloudScaleRainScenario.getTypeName()},
     {id: "c5-journal-dew-25", typename: CloudScaleJournalDewScenario.getTypeName()},
+    {id: "c6-squeeze-it", typename: CloudScaleSqueezeScenario.getTypeName()},
     {id: "qa01-rain-needs-four-marks", typename: QaRainNeedsFourMarks.getTypeName()},
     {id: "qa02-save-needs-a-mark", typename: QaSaveNeedsAMark.getTypeName()},
     {id: "qa03-horizon-refusal", typename: QaHorizonRefusal.getTypeName()},

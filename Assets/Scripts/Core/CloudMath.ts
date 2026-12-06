@@ -212,6 +212,38 @@ export function glassLevelCm(rain: number, glassHeightCm: number = 20): number {
 }
 
 // ---------------------------------------------------------------------------
+// 9. "Squeeze it": all the cloud's water pulled into one ball
+
+export const WATER_DENSITY_KG_M3 = 1000;
+/** Height of one storey of a building, for the size comparison. */
+export const STOREY_M = 3.2;
+
+/** Diameter (m) of one sphere of liquid water holding massKg: d = cbrt(6 m / (π ρ)). */
+export function waterBallDiameterM(massKg: number): number {
+  if (!isFinite(massKg) || massKg <= 0) return 0;
+  return Math.cbrt((6 * massKg) / (Math.PI * WATER_DENSITY_KG_M3));
+}
+
+/** 10.6 → "10.6 m"; 21.5 → "21.5 m"; 140 → "140 m". */
+export function formatBallM(d: number): string {
+  return d < 100 ? d.toFixed(1) + " m" : groupThousands(d) + " m";
+}
+
+/** "All 620 t of water in this cloud = a ball 10.6 m across" */
+export function squeezeLine(massKg: number): string {
+  return (
+    "All " + groupThousands(roundAbout(massKg / 1000)) + " t of water in this cloud = a ball " +
+    formatBallM(waterBallDiameterM(massKg)) + " across"
+  );
+}
+
+/** "as tall as a 3-storey building" (at least 1 storey). */
+export function squeezeCompareLine(massKg: number): string {
+  const storeys = Math.max(1, Math.round(waterBallDiameterM(massKg) / STOREY_M));
+  return "as tall as a " + storeys + "-storey building";
+}
+
+// ---------------------------------------------------------------------------
 // The whole measurement, from up to four marks
 // ---------------------------------------------------------------------------
 
@@ -316,6 +348,24 @@ export function measure(marks: Marks, baseM: number, type: CloudType): Measureme
 function groupThousands(n: number): string {
   const s = Math.round(n).toString();
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/**
+ * Every number in `text` scaled by f (0..1), keeping its decimals and thousands
+ * separators: countUpText("Cloud floor · 1,250 m", 0.5) → "Cloud floor · 625 m".
+ * Used to count labels up as they appear; f ≥ 1 returns the text unchanged.
+ */
+export function countUpText(text: string, f: number): string {
+  if (!(f < 1)) return text;
+  const k = Math.max(0, f);
+  return text.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, (m) => {
+    const dec = (m.split(".")[1] || "").length;
+    const v = parseFloat(m.replace(/,/g, "")) * k;
+    const s = v.toFixed(dec);
+    if (m.indexOf(",") < 0) return s;
+    const [i, d] = s.split(".");
+    return groupThousands(parseFloat(i)) + (d ? "." + d : "");
+  });
 }
 
 /** 925 → "925 m"; 1600 → "1.6 km"; 4800 → "4.8 km". */

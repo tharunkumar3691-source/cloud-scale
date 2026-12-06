@@ -66,7 +66,7 @@
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float cardWidth = 24 {"hint":"Panel width in cm", "widget":"slider", "min":18, "max":40, "step":0.5}'
-    - '// @input float cardHeight = 21.5 {"hint":"Panel height in cm", "widget":"slider", "min":15, "max":32, "step":0.5}'
+    - '// @input float cardHeight = 24.6 {"hint":"Panel height in cm", "widget":"slider", "min":15, "max":32, "step":0.5}'
     - '// @input float buttonHeight = 4.4 {"hint":"Button height in cm (targets should be at least 4 cm at 1 m → 4.4 cm at 110 cm)", "widget":"slider", "min":3, "max":6, "step":0.1}'
     - '// @input float buttonTextSize = 30 {"hint":"Label size on the buttons", "widget":"slider", "min":24, "max":48, "step":1}'
     - '// @input vec4 panelColor = "{0.26, 0.52, 0.56, 0.82}" {"hint":"Panel colour (translucent teal, as in the concept video)", "widget":"color"}'

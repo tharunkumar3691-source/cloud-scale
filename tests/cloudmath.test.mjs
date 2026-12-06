@@ -155,3 +155,26 @@ test("formatting", () => {
   assert.equal(CM.nextMark({}), "base");
   assert.equal(CM.NEXT_PROMPT.left, "Next: pinch the left edge");
 });
+
+test("squeeze it: cloud A's ~620 t of water is one ball ~10.6 m across", () => {
+  const m = CM.measure(marksA, 1250, "fair");
+  const d = CM.waterBallDiameterM(m.waterKg);
+  within(d, 10.6, 1, "ball diameter");
+  // the ball really holds the water: (π/6) d³ × 1000 kg/m³ = mass
+  within((Math.PI / 6) * d ** 3 * CM.WATER_DENSITY_KG_M3, m.waterKg, 0.001, "ball mass");
+  assert.equal(CM.squeezeLine(m.waterKg), "All 620 t of water in this cloud = a ball 10.6 m across");
+  assert.equal(CM.squeezeCompareLine(m.waterKg), "as tall as a 3-storey building");
+  within(CM.waterBallDiameterM(5200 * 1000), 21.5, 1, "5,200 t ball");
+  assert.equal(CM.waterBallDiameterM(0), 0);
+  assert.equal(CM.waterBallDiameterM(-5), 0);
+  assert.equal(CM.formatBallM(140.2), "140 m");
+});
+
+test("count-up text keeps decimals and separators", () => {
+  assert.equal(CM.countUpText("Cloud floor · 1,250 m", 1), "Cloud floor · 1,250 m");
+  assert.equal(CM.countUpText("Cloud floor · 1,250 m", 0.5), "Cloud floor · 625 m");
+  assert.equal(CM.countUpText("4.8 km away", 0.5), "2.4 km away");
+  assert.equal(CM.countUpText("4.8 km away", 0), "0.0 km away");
+  assert.equal(CM.countUpText("≈ 5,200 tonnes of water\n≈ 870 elephants", 0.5), "≈ 2,600 tonnes of water\n≈ 435 elephants");
+  assert.equal(CM.countUpText("no numbers", 0.3), "no numbers");
+});

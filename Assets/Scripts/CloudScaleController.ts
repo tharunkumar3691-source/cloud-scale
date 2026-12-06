@@ -8,7 +8,7 @@
  * CloudScaleState; the view scripts are passive.
  *
  * Test hooks (used by LEAF): markAtWorldPoint, undoLastMark, setCloudType,
- * rainItOut, saveToJournal, setAir, setDewPoint, getState. They run the same
+ * rainItOut, squeezeIt, saveToJournal, setAir, setDewPoint, getState. They run the same
  * code as a real pinch, button press or slider move.
  */
 import {InteractionManager} from "InteractionKit.lspkg/Core/InteractionManager/InteractionManager"
@@ -22,9 +22,14 @@ import {CloudScaleMarks, MarkLabels, MarkView} from "./CloudScaleMarks"
 import {CloudScaleOutOfViewArrow} from "./CloudScaleOutOfViewArrow"
 import {CloudKeyPoints, CloudScalePreviewSky} from "./CloudScalePreviewSky"
 import {CloudScaleResultCardUI} from "./CloudScaleResultCardUI"
+import {CloudScaleSqueeze} from "./CloudScaleSqueeze"
 import {CloudScaleState, JournalEntry} from "./CloudScaleState"
 
 const DEG = Math.PI / 180
+
+function vecLike(v: vec3): Vec3Like {
+  return {x: v.x, y: v.y, z: v.z}
+}
 
 export interface CloudScaleSnapshot {
   airC: number
@@ -46,6 +51,10 @@ export interface CloudScaleSnapshot {
   glassVisible: boolean
   glassText: string
   glassLevelCm: number
+  squeezeVisible: boolean
+  squeezeText: string
+  squeezeDiameterCm: number
+  squeezeCentre: Vec3Like
   journal: JournalEntry[]
   journalText: string
   floorGridHeightCm: number
@@ -91,6 +100,11 @@ export class CloudScaleController extends BaseScriptComponent {
   @input
   @hint("Measuring glass")
   glass!: CloudScaleGlassUI
+
+  @input
+  @allowUndefined
+  @hint("\"Squeeze it\": the cloud's water as one true-scale ball")
+  squeezeView: CloudScaleSqueeze
 
   @input
   @hint("Out-of-view arrow pointing back to the result card")
@@ -180,6 +194,7 @@ export class CloudScaleController extends BaseScriptComponent {
     this.resultCard.onRainItOut.add(() => this.rainItOut())
     this.resultCard.onSave.add(() => this.saveToJournal())
     this.resultCard.onTypeChosen.add((t) => this.setCloudType(t))
+    this.resultCard.onSqueeze.add(() => this.squeezeIt())
     this.airCard.onAirSlider.add((c) => this.applyAir(c, "air"))
     this.airCard.onDewSlider.add((c) => this.applyDew(c, "dew"))
 
@@ -215,6 +230,7 @@ export class CloudScaleController extends BaseScriptComponent {
       this.placeResultCard(eye, new vec3(p.x, p.y, p.z).sub(eye))
     }
     this.hideGlass()
+    this.hideSqueeze()
     this.refreshMarks()
     this.refreshResult()
   }
@@ -223,6 +239,7 @@ export class CloudScaleController extends BaseScriptComponent {
     this.state.undoLastMark()
     if (this.state.marks.length > 0) this.placeResultCard(this.eyePos())
     this.hideGlass()
+    this.hideSqueeze()
     this.refreshMarks()
     this.refreshResult()
   }
@@ -232,13 +249,30 @@ export class CloudScaleController extends BaseScriptComponent {
     if (this.glass.isVisible && this.state.rainShownMm !== null) {
       this.glass.update(this.state.glassLevelCm(), this.state.glassText())
     }
+    if (this.squeezeView && this.squeezeView.isVisible) this.squeezeIt()
     this.refreshResult()
   }
 
   rainItOut(): void {
     const mm = this.state.rainItOut()
     if (mm !== null) {
+      this.hideSqueeze()
       this.showGlass()
+      this.audio.playRain()
+    }
+    this.refreshResult()
+  }
+
+  /** Same path as pressing "Squeeze it": all the cloud's water as one floating ball. */
+  squeezeIt(): void {
+    const r = this.state.squeeze()
+    const baseDir = this.markDir("base")
+    if (r && baseDir && this.squeezeView) {
+      if (this.glass.isVisible) this.hideGlass()
+      const left = this.markDir("left")
+      const right = this.markDir("right")
+      const halfDeg = left && right ? this.angleDeg(left, right) / 2 : 6
+      this.squeezeView.show(r.diameterM, r.line1, r.line2, baseDir, halfDeg)
       this.audio.playRain()
     }
     this.refreshResult()
@@ -248,6 +282,7 @@ export class CloudScaleController extends BaseScriptComponent {
     const entry = this.state.saveToJournal()
     if (entry) {
       this.hideGlass()
+      this.hideSqueeze()
       this.refreshMarks()
       this.refreshJournal()
     }
@@ -287,6 +322,10 @@ export class CloudScaleController extends BaseScriptComponent {
       glassVisible: this.glass.isVisible,
       glassText: this.glass.labelText,
       glassLevelCm: this.glass.targetLevelCm,
+      squeezeVisible: this.squeezeView ? this.squeezeView.isVisible : false,
+      squeezeText: this.squeezeView ? this.squeezeView.labelText : "",
+      squeezeDiameterCm: this.squeezeView ? this.squeezeView.ballDiameterCm : 0,
+      squeezeCentre: this.squeezeView ? vecLike(this.squeezeView.ballCentre) : {x: 0, y: 0, z: 0},
       journal: this.state.journal.slice(),
       journalText: this.airCard.journalString,
       floorGridHeightCm: gridY - eye.y,
@@ -389,6 +428,10 @@ export class CloudScaleController extends BaseScriptComponent {
   private angleDeg(a: vec3, b: vec3): number {
     const c = a.normalize().dot(b.normalize())
     return Math.acos(Math.max(-1, Math.min(1, c))) / DEG
+  }
+
+  private hideSqueeze(): void {
+    if (this.squeezeView && this.squeezeView.isVisible) this.squeezeView.hide()
   }
 
   private hideGlass(): void {

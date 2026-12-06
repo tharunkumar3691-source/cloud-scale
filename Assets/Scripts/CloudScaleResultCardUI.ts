@@ -6,8 +6,9 @@
  * "This cloud holds / ≈ 620 tonnes of water / ≈ 100 elephants" once the cloud is
  * fully marked), a row of elephant icons (ElephantRow), a small detail line
  * (ResultDetailText: type and weight range), the next-step prompt (NextPromptText)
- * and two compact rows of UIKit Buttons: UndoButton, RainButton, SaveButton and
- * the cloud-type toggles FairButton, ToweringButton, StormButton.
+ * and three compact rows of UIKit Buttons: UndoButton, RainButton, SaveButton,
+ * the cloud-type toggles FairButton, ToweringButton, StormButton, and one wide
+ * SqueezeButton ("Squeeze it": all the cloud's water as one ball).
  * Passive view: the controller pushes text via setContent() and the selected
  * type via setSelectedType(); user intent leaves through the Event emitters.
  * Expects @inputs: glowMaterial (vertex-colour unlit, for the elephant icons).
@@ -21,11 +22,23 @@ import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/Elemen
 import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
 import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
 import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {CloudType} from "./Core/CloudMath"
+import {CloudType, countUpText} from "./Core/CloudMath"
 import {buildElephant} from "./CloudScaleMeshes"
 import {makeText} from "./CloudScaleUIText"
 
 const MAX_ELEPHANTS = 7
+
+/** Seconds the numbers in the big lines take to count up to their value. */
+const COUNT_UP = 1.1
+/** Seconds between one elephant popping in and the next. */
+const ELEPHANT_STEP = 0.14
+/** Seconds one elephant takes to pop in. */
+const ELEPHANT_POP = 0.35
+
+function easeOut(x: number): number {
+  const c = Math.min(1, Math.max(0, x))
+  return 1 - (1 - c) * (1 - c) * (1 - c)
+}
 
 const CONTENT_Z = 0.6
 
@@ -49,7 +62,7 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   @input
   @hint("Panel height in cm")
   @widget(new SliderWidget(15, 32, 0.5))
-  cardHeight: number = 21.5
+  cardHeight: number = 24.6
 
   @input
   @hint("Button height in cm (targets should be at least 4 cm at 1 m → 4.4 cm at 110 cm)")
@@ -81,10 +94,12 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   private readonly rainEvent = new Event<void>()
   private readonly saveEvent = new Event<void>()
   private readonly typeEvent = new Event<CloudType>()
+  private readonly squeezeEvent = new Event<void>()
   readonly onUndo: PublicApi<void> = this.undoEvent.publicApi()
   readonly onRainItOut: PublicApi<void> = this.rainEvent.publicApi()
   readonly onSave: PublicApi<void> = this.saveEvent.publicApi()
   readonly onTypeChosen: PublicApi<CloudType> = this.typeEvent.publicApi()
+  readonly onSqueeze: PublicApi<void> = this.squeezeEvent.publicApi()
 
   private bodyText!: Text
   private detailText!: Text
@@ -93,9 +108,17 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   private typeButtons: {[k in CloudType]?: Button} = {}
   private selectedType: CloudType = "fair"
   private syncing = false
+  /** The body text being counted up to, and when the count started. */
+  private bodyFinal = ""
+  private bodyAt = -1
+  /** Elephant icon size, and when each icon starts to pop in (−1 = hidden). */
+  private elephantSize = 1
+  private elephantAt: number[] = []
+  private animating = false
 
   onAwake(): void {
     this.armReady()
+    this.createEvent("UpdateEvent").bind(() => this.animate())
     this.sceneObject.createComponent("Component.Canvas")
     const plateSo = global.scene.createSceneObject("CardPlate")
     plateSo.setParent(this.sceneObject)
@@ -114,8 +137,12 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     const innerW = this.cardWidth - pad * 2
     const col = this.makeFlex(content, FlexDirection.Column, this.cardWidth, this.cardHeight, 0.3, pad)
 
-    // Height budget (cm): 4.6 + 2.2 + 1.0 + 1.2 + 2 × buttonHeight + 5 gaps × 0.3 must fit cardHeight − 2 × pad.
+    // Height budget (cm): 4.6 + 2.2 + 1.0 + 1.2 + 3 × buttonHeight + 6 gaps × 0.3 must fit cardHeight − 2 × pad.
     this.bodyText = this.flexText(col, "ResultCardText", "", "Headline2", innerW, 4.6, "left", true)
+    // A thin dark edge keeps the white lines crisp on the translucent teal.
+    this.bodyText.outlineSettings.enabled = true
+    this.bodyText.outlineSettings.size = 0.12
+    this.bodyText.outlineSettings.fill.color = new vec4(0.03, 0.14, 0.18, 0.7)
     this.buildElephantRow(col, innerW, 2.2)
     this.detailText = this.flexText(col, "ResultDetailText", "", "Caption", innerW, 1.0, "left")
     this.detailText.size = 26
@@ -133,6 +160,8 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     this.typeButtons.fair = this.addButton(row2, "FairButton", "Fair", bw, true, () => this.chooseType("fair"))
     this.typeButtons.towering = this.addButton(row2, "ToweringButton", "Towering", bw, true, () => this.chooseType("towering"))
     this.typeButtons.storm = this.addButton(row2, "StormButton", "Storm", bw, true, () => this.chooseType("storm"))
+    const row3 = this.flexRow(col, "SqueezeRow", innerW, this.buttonHeight)
+    this.addButton(row3, "SqueezeButton", "Squeeze it into one ball", innerW, false, () => this.squeezeEvent.invoke())
     for (const k of Object.keys(this.typeButtons) as CloudType[]) {
       const b = this.typeButtons[k]!
       b.onInitialized.add(() => this.syncTypeButtons())
@@ -142,11 +171,55 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   // ---------------------------------------------------------------- public API
 
   setContent(body: string, detail: string, prompt: string, elephantCount: number): void {
-    if (this.bodyText) this.bodyText.text = body
+    const now = getTime()
+    if (body !== this.bodyFinal) {
+      // New numbers count up from zero; text without numbers just appears.
+      this.bodyFinal = body
+      this.bodyAt = now
+      this.animating = true
+    }
     if (this.detailText) this.detailText.text = detail
     if (this.promptText) this.promptText.text = prompt
-    for (let i = 0; i < this.elephants.length; i++) this.elephants[i].enabled = i < elephantCount
-    this.elephantsShown = Math.min(elephantCount, this.elephants.length)
+    const n = Math.min(elephantCount, this.elephants.length)
+    let k = 0
+    for (let i = 0; i < this.elephants.length; i++) {
+      if (i >= n) {
+        this.elephantAt[i] = -1
+        this.elephants[i].enabled = false
+      } else if (!(this.elephantAt[i] >= 0)) {
+        // Newly shown icons pop in one after another, after the earlier ones.
+        this.elephantAt[i] = now + 0.25 + ELEPHANT_STEP * k++
+        this.animating = true
+      }
+    }
+    this.elephantsShown = n
+    this.animate()
+  }
+
+  /** Counts the numbers in the big lines up, and pops the elephant icons in, one by one. */
+  private animate(): void {
+    if (!this.animating) return
+    const now = getTime()
+    let busy = false
+    if (this.bodyText) {
+      const f = this.bodyAt < 0 ? 1 : (now - this.bodyAt) / COUNT_UP
+      this.bodyText.text = countUpText(this.bodyFinal, easeOut(f))
+      if (f < 1) busy = true
+    }
+    for (let i = 0; i < this.elephants.length; i++) {
+      const at = this.elephantAt[i]
+      if (at === undefined || at < 0) continue
+      const so = this.elephants[i]
+      const f = (now - at) / ELEPHANT_POP
+      so.enabled = f >= 0
+      if (f < 1) busy = true
+      const c = Math.min(1, Math.max(0, f))
+      // Grows past full size and settles back: a small "pop".
+      const k = c <= 0 ? 0.01 : easeOut(c) * (1 + 0.35 * Math.sin(Math.PI * c))
+      const sz = this.elephantSize * Math.max(0.01, k)
+      so.getTransform().setLocalScale(new vec3(sz, sz, sz))
+    }
+    this.animating = busy
   }
 
   /** Number of elephant icons showing. */
@@ -188,8 +261,9 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     })
   }
 
+  /** The full result lines (the final value, even while the numbers are still counting up). */
   get resultText(): string {
-    return this.bodyText ? this.bodyText.text : ""
+    return this.bodyFinal
   }
 
   get detailString(): string {
@@ -238,6 +312,7 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     const mesh = buildElephant([c.x, c.y, c.z, 1], [Math.min(1, c.x + 0.25), 1, 1, 1])
     const mat = this.glowMaterial.clone()
     const size = h * 1.05
+    this.elephantSize = size
     const step = w / MAX_ELEPHANTS
     for (let i = 0; i < MAX_ELEPHANTS; i++) {
       const so = global.scene.createSceneObject("Elephant_" + i)

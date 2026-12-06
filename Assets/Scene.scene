@@ -15,7 +15,9 @@
     - !<own> ad1c2af2-1f24-4197-b148-a5d85cba63a7
     - !<own> 29c67685-6524-4caa-9036-8df34b8ff067
     - !<own> bbbf47a5-9273-424f-80f0-521371b505d4
-    - !<own> 543c287f-0981-42b0-9c43-27bc936eed21
+    - !<own> 7431fe36-7e00-4bf5-b951-33feed7b7ad1
+    - !<own> 7323de27-b6c5-48c6-b42f-164ff5fd0960
+    - !<own> 87b0a605-cf27-4765-9bce-b9c7b92dc190
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -138,6 +140,22 @@
     - !<own> 6a99bdcf-c194-46c1-ba16-945f1d48a1dd
   Components:
     []
+- !<ScriptComponent/0926f80a-c02c-47d5-8c92-a8126019d809>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/0a0e1d78-8246-4f5b-ab1a-fdc51837956d>
   PrefabRemaps:
     []
@@ -895,21 +913,6 @@
     - !<own> 46b79537-a269-46f1-9483-500d7a4170d6
   Components:
     []
-- !<SceneObject/543c287f-0981-42b0-9c43-27bc936eed21>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 98eb47db-f00c-4573-a278-b901a953b686
 - !<SceneObject/58ef319f-850e-40dd-8295-e6dc36ab4854>
   PrefabRemaps:
     []
@@ -1174,6 +1177,36 @@
     - !<own> 879ce45b-bd5e-40ff-a3fe-d821523427e4
   Components:
     - !<own> 64f27597-c99d-4c59-8a08-05459cc2258d
+- !<SceneObject/7323de27-b6c5-48c6-b42f-164ff5fd0960>
+  PrefabRemaps:
+    []
+  Name: SqueezeView
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a6d9e9c0-7d1d-4ff7-80ba-22a89bebfdd7
+- !<SceneObject/7431fe36-7e00-4bf5-b951-33feed7b7ad1>
+  PrefabRemaps:
+    []
+  Name: DemoDirector (recording only)
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c51ede61-3505-4562-9d2d-a4c171272465
 - !<SceneObject/74d13517-1dbf-42e6-b536-27afc4909c65>
   PrefabRemaps:
     []
@@ -1460,6 +1493,21 @@
     - !<own> 1fc7fa3e-6910-4741-b8a7-1b6660a39a9d
   Components:
     - !<own> 28e05826-1521-46fa-a54c-80f2957ec80c
+- !<SceneObject/87b0a605-cf27-4765-9bce-b9c7b92dc190>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0926f80a-c02c-47d5-8c92-a8126019d809
 - !<SceneObject/8a37ccea-96c4-49db-9a05-a9e01abfad09>
   PrefabRemaps:
     []
@@ -1644,22 +1692,6 @@
     - !<own> a4de4ce7-f468-4966-8a06-e29eea60c023
   Components:
     []
-- !<ScriptComponent/98eb47db-f00c-4573-a278-b901a953b686>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/9a274d62-09f2-435d-8cd2-09f6d412c59e>
   PrefabRemaps:
     []
@@ -1691,6 +1723,11 @@
   Enabled: true
   ScriptAsset: !<reference> 192e489e-e916-41b8-8824-29d39de4d7cb
   ScriptInputsDefault:
+    skyPhoto: true
+    worldPhotoCloudPx: true
+    worldSkyDistance: true
+    photoFitAspect: true
+    photoOffsetY: true
     colliderPadding: true
     debugColliders: true
   ScriptTypesDefault:
@@ -1702,8 +1739,19 @@
       cloudB: !<reference.SceneObject> 218ec0c7-72f1-4603-9909-4e1e6a4c26c3
       cloudC: !<reference.SceneObject> 1c6ea4db-7319-4605-a437-e78b531c0ab9
       cloudMaterial: !<reference.Material> d733353b-3204-461e-be09-ccf138c528fc
+      spriteMaterial: !<reference.Material> 608fac30-3abf-4871-a692-8f38c0d99cf1
+      cloudPhotoA: !<reference.Texture> 8219390e-32e1-4fd9-b4ba-015aa8ff76a7
+      cloudPhotoB: !<reference.Texture> 42418c55-898d-4d35-9424-49d18c0f7742
+      skyMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
+      skyPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      worldSkyPhoto: !<reference.Texture> cc1f21b1-2a79-4de6-81e9-cb6e43c8823f
+      worldPhotoCloudPx: !<Vec4> {x: 257.000000, y: 725.000000, z: 800.000000, w: 526.000000}
+      worldSkyDistance: !<float> 45000.000000
+      photoFitAspect: 0.876000
+      photoOffsetY: 0.140000
       colliderPadding: 0.040000
       debugColliders: false
+      showSkyBackdrop: false
   ScriptTypes:
     "":
       {}
@@ -1792,7 +1840,6 @@
   ScriptInputsDefault:
     sampleDewPointC: true
     cardDistance: true
-    cardGapDeg: true
     cardDefaultHalfCloudDeg: true
     airDistance: true
     glassSeconds: true
@@ -1809,19 +1856,20 @@
       resultCard: !<MappingBased.AssignableType_4> e120a533-0087-413d-ae60-5710cd354910
       airCard: !<MappingBased.AssignableType_5> 9a274d62-09f2-435d-8cd2-09f6d412c59e
       glass: !<MappingBased.AssignableType_6> 96719f15-3fe3-4dbe-a387-13ee50a9ecb5
-      arrow: !<MappingBased.AssignableType_7> 3376bce0-2b10-4240-94bc-63f88ca70532
-      audio: !<MappingBased.AssignableType_8> 7864ddcd-5aa3-4d6b-93c7-284f1fe6def5
+      squeezeView: !<MappingBased.AssignableType_7> a6d9e9c0-7d1d-4ff7-80ba-22a89bebfdd7
+      arrow: !<MappingBased.AssignableType_8> 3376bce0-2b10-4240-94bc-63f88ca70532
+      audio: !<MappingBased.AssignableType_9> 7864ddcd-5aa3-4d6b-93c7-284f1fe6def5
       sampleAirC: !<float> 31.000000
       sampleDewPointC: !<float> 21.000000
       cardDistance: !<float> 110.000000
-      cardBelowDeg: !<float> 2.000000
-      cardGapDeg: 1.500000
+      cardBelowDeg: 9.500000
+      cardGapDeg: !<float> -3.000000
       cardDefaultHalfCloudDeg: !<float> 8.000000
       airDistance: !<float> 90.000000
       airBelowDeg: !<float> 24.000000
       airLeftDeg: !<float> 22.000000
       glassDistance: !<float> 60.000000
-      glassBelowDeg: !<float> 9.000000
+      glassBelowDeg: !<float> 2.000000
       glassSeconds: !<float> 8.000000
       rayReachCm: !<float> 60000.000000
   ScriptTypes:
@@ -1891,6 +1939,32 @@
     - !<own> d5f63266-b1ce-419f-847b-3c9f347b3ee2
   Components:
     []
+- !<ScriptComponent/a6d9e9c0-7d1d-4ff7-80ba-22a89bebfdd7>
+  PrefabRemaps:
+    []
+  Name: CloudScaleSqueeze
+  Enabled: true
+  ScriptAsset: !<reference> bdf879be-d0fd-4766-a3cb-8c2e8f0de7db
+  ScriptInputsDefault:
+    sideOffsetDeg: true
+    minBottomElevationDeg: true
+    growSeconds: true
+    labelDistance: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      camera: !<reference.SceneObject> 29c67685-6524-4caa-9036-8df34b8ff067
+      glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
+      ballDistanceM: !<float> 75.000000
+      sideOffsetDeg: !<float> -4.000000
+      gapBelowCloudDeg: !<float> 5.000000
+      minBottomElevationDeg: !<float> 1.000000
+      growSeconds: 2.800000
+      labelDistance: !<float> 120.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/a7526b33-fca3-4f28-8e32-b0e9aa13c4b4>
   PrefabRemaps:
     []
@@ -2187,6 +2261,26 @@
     []
   Components:
     []
+- !<ScriptComponent/c51ede61-3505-4562-9d2d-a4c171272465>
+  PrefabRemaps:
+    []
+  Name: CloudScaleDemoDirector
+  Enabled: true
+  ScriptAsset: !<reference> d9ba861d-4fa6-455b-973b-9ab90c6ba7aa
+  ScriptInputsDefault:
+    autoPlay: true
+    startDelay: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      controller: !<MappingBased.AssignableType_1> a130bef2-5aa8-4658-a2dc-c7cbf37d554b
+      camera: !<reference.SceneObject> 29c67685-6524-4caa-9036-8df34b8ff067
+      autoPlay: false
+      startDelay: 1.500000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/c8e031d3-a8a1-468a-a419-427f8556de4c>
   PrefabRemaps:
     []
@@ -2512,7 +2606,6 @@
   Enabled: true
   ScriptAsset: !<reference> c0069ee9-e738-474c-8177-6e545041b016
   ScriptInputsDefault:
-    buttonHeight: true
     panelColor: true
     elephantColor: true
   ScriptTypesDefault:
@@ -2521,9 +2614,9 @@
     "":
       glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
       cardWidth: !<float> 24.000000
-      cardHeight: 21.500000
-      buttonHeight: 4.400000
-      buttonTextSize: !<float> 30.000000
+      cardHeight: !<float> 21.000000
+      buttonHeight: 2.800000
+      buttonTextSize: !<float> 26.000000
       panelColor: !<Vec4> {x: 0.260000, y: 0.520000, z: 0.560000, w: 0.820000}
       elephantColor: !<Vec4> {x: 0.550000, y: 0.950000, z: 1.000000, w: 1.000000}
       promptColor: !<Vec4> {x: 0.800000, y: 0.960000, z: 1.000000, w: 1.000000}
@@ -2658,7 +2751,7 @@
   ScriptInputs:
     "":
       glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
-      restingBrightness: 0.250000
+      restingBrightness: 0.030000
       activeBrightness: 0.950000
       pulseSeconds: 2.200000
       minElevationDeg: !<float> 6.000000

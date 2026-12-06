@@ -1,0 +1,75 @@
+- !<AssetImportMetadata/ad025e36-3dff-43ee-9835-5e0e8722c74c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> bdf879be-d0fd-4766-a3cb-8c2e8f0de7db
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> bdf879be-d0fd-4766-a3cb-8c2e8f0de7db
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 9f88c22d-3ab8-47c1-a156-2209b1bdddf9
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/9f88c22d-3ab8-47c1-a156-2209b1bdddf9>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: cd6a5fea-4984-4ee7-b38b-59d8430f288d
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    ballDistanceM: false
+    camera: false
+    gapBelowCloudDeg: false
+    glowMaterial: false
+    growSeconds: false
+    labelDistance: false
+    minBottomElevationDeg: false
+    sideOffsetDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      glowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      ballDistanceM: !<float> 60.000000
+      sideOffsetDeg: !<float> -4.000000
+      gapBelowCloudDeg: 3.500000
+      minBottomElevationDeg: !<float> 1.000000
+      growSeconds: 2.800000
+      labelDistance: !<float> 120.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @ui {\"widget\":\"label\", \"label\":\"<span style=\\\"color: #60A5FA;\\\">CloudScaleSqueeze – the cloud's water as one true-scale ball</span>\"}"
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject camera {"hint":"The world camera (eye)"}'
+    - '// @input Asset.Material glowMaterial {"hint":"Vertex-colour unlit material with alpha blending (cloned per use)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float ballDistanceM = 75 {"hint":"Distance from the eye to the ball centre, in metres (the ball itself is drawn at its true size)"}'
+    - '// @input float sideOffsetDeg = -4 {"hint":"Degrees the ball sits left (−) or right (+) of the cloud base, so it clears the sky labels under the cloud"}'
+    - '// @input float gapBelowCloudDeg = 5 {"hint":"Degrees between the bottom of the ball and the cloud base (the ball hangs below the cloud)"}'
+    - "// @input float minBottomElevationDeg = 1 {\"hint\":\"The ball's bottom never sinks below this elevation (degrees), so it floats over the rooftops\"}"
+    - '// @input float growSeconds = 2.8 {"hint":"Seconds the droplets stream while the ball grows", "widget":"slider", "min":1, "max":6, "step":0.1}'
+    - '// @input float labelDistance = 120 {"hint":"Label distance from the eye (cm)"}'
+    - '// @ui {"widget":"group_end"}'

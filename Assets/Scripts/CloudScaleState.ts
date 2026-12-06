@@ -23,6 +23,7 @@ import {
   Vec3Like,
   WHY_IT_FLOATS,
   aboutElephantsLine,
+  aboutLitresLine,
   aboutTonnesLine,
   airLine,
   clampAir,
@@ -37,6 +38,8 @@ import {
   nextMark,
   squeezeCompareLine,
   squeezeLine,
+  squeezePoolLine,
+  tonnesNumber,
   waterBallDiameterM
 } from "./Core/CloudMath"
 
@@ -69,8 +72,8 @@ export const NEED_ALL_MARKS_FOR_SQUEEZE = "Mark all four points first, then Sque
 /** "Squeeze it": the cloud's water as one ball (numbers from CloudMath). */
 export interface SqueezeResult {
   diameterM: number
-  line1: string
-  line2: string
+  /** The label under the ball, one string per line. */
+  lines: string[]
 }
 export const NEED_A_MARK_TO_SAVE = "Mark a cloud first, then Save to journal."
 
@@ -172,7 +175,8 @@ export class CloudScaleState {
       return null
     }
     this.notice = null
-    return {diameterM: waterBallDiameterM(m.waterKg), line1: squeezeLine(m.waterKg), line2: squeezeCompareLine(m.waterKg)}
+    const w = m.waterKg
+    return {diameterM: waterBallDiameterM(w), lines: [squeezeLine(w), squeezePoolLine(w), squeezeCompareLine(w)]}
   }
 
   clearRain(): void {
@@ -218,12 +222,12 @@ export class CloudScaleState {
   /**
    * The big lines on the panel. Before the weight is known it grows line by line
    * (cloud floor, distance, width, thickness); with all four marks it becomes
-   * "This cloud holds / ≈ 620 tonnes of water / ≈ 100 elephants".
+   * "This cloud holds / ≈ 620 tonnes of water / ≈ 620,000 litres / ≈ 100 elephants".
    */
   resultCardText(): string {
     const m = this.measurement()
     if (m.waterKg !== undefined && m.elephants !== undefined) {
-      return ["This cloud holds", aboutTonnesLine(m.waterKg), aboutElephantsLine(m.elephants)].join("\n")
+      return ["This cloud holds", aboutTonnesLine(m.waterKg), aboutLitresLine(m.waterKg), aboutElephantsLine(m.elephants)].join("\n")
     }
     const lines: string[] = []
     lines.push(this.floorLabel())
@@ -236,7 +240,7 @@ export class CloudScaleState {
   resultDetailText(): string {
     const m = this.measurement()
     if (m.waterLowKg !== undefined && m.waterHighKg !== undefined) {
-      return CLOUD_TYPE_LABEL[this.type] + " · range " + formatTonnes(m.waterLowKg) + " to " + formatTonnes(m.waterHighKg)
+      return CLOUD_TYPE_LABEL[this.type] + " · range " + tonnesNumber(m.waterLowKg) + " to " + formatTonnes(m.waterHighKg)
     }
     return CLOUD_TYPE_LABEL[this.type] + " · " + LWC_G_PER_M3[this.type] + " g of water per m³"
   }

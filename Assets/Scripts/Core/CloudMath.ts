@@ -229,18 +229,48 @@ export function formatBallM(d: number): string {
   return d < 100 ? d.toFixed(1) + " m" : groupThousands(d) + " m";
 }
 
-/** "All 620 t of water in this cloud = a ball 10.6 m across" */
+/** "All the water in this cloud: 620 tonnes = 620,000 litres" (first line of the Squeeze it label). */
 export function squeezeLine(massKg: number): string {
-  return (
-    "All " + groupThousands(roundAbout(massKg / 1000)) + " t of water in this cloud = a ball " +
-    formatBallM(waterBallDiameterM(massKg)) + " across"
-  );
+  return "All the water in this cloud: " + groupThousands(roundAbout(massKg / 1000)) + " tonnes = " + formatLitres(massKg);
 }
 
-/** "as tall as a 3-storey building" (at least 1 storey). */
+/** "= one ball 10.6 m across, as tall as a 3-storey building" (last line; at least 1 storey). */
 export function squeezeCompareLine(massKg: number): string {
-  const storeys = Math.max(1, Math.round(waterBallDiameterM(massKg) / STOREY_M));
-  return "as tall as a " + storeys + "-storey building";
+  const d = waterBallDiameterM(massKg);
+  const storeys = Math.max(1, Math.round(d / STOREY_M));
+  return "= one ball " + formatBallM(d) + " across, as tall as a " + storeys + "-storey building";
+}
+
+/** Water in an Olympic swimming pool (50 m × 25 m × 2 m), in litres. */
+export const OLYMPIC_POOL_L = 2500000;
+
+/** "a quarter of an Olympic pool"; "half an Olympic pool"; "2 Olympic pools". */
+export function olympicPoolPhrase(massKg: number): string {
+  const r = massKg / OLYMPIC_POOL_L; // 1 kg of water = 1 litre
+  if (!isFinite(r) || r <= 0) return "";
+  if (r >= 0.9) {
+    const n = Math.round(r);
+    return n === 1 ? "about one Olympic pool" : n + " Olympic pools";
+  }
+  const parts: [number, string][] = [
+    [0.1, "a tenth of an Olympic pool"],
+    [0.2, "a fifth of an Olympic pool"],
+    [0.25, "a quarter of an Olympic pool"],
+    [1 / 3, "a third of an Olympic pool"],
+    [0.5, "half an Olympic pool"],
+    [2 / 3, "two thirds of an Olympic pool"],
+    [0.75, "three quarters of an Olympic pool"]
+  ];
+  if (r < 0.07) return "a small part of an Olympic pool";
+  let best = parts[0];
+  for (const p of parts) if (Math.abs(Math.log(r / p[0])) < Math.abs(Math.log(r / best[0]))) best = p;
+  return best[1];
+}
+
+/** "about a quarter of an Olympic pool" (middle line of the Squeeze it label). */
+export function squeezePoolLine(massKg: number): string {
+  const p = olympicPoolPhrase(massKg);
+  return p.indexOf("about") === 0 ? p : "about " + p;
 }
 
 // ---------------------------------------------------------------------------
@@ -382,6 +412,24 @@ export function roundAbout(n: number): number {
   return Math.round(n / mag) * mag;
 }
 
+/**
+ * Litres of liquid water for massKg (1 kg = 1 litre), rounded like the tonnes so the
+ * two always agree: 620 t → "620,000 litres"; 5,200 t → "5.2 million litres".
+ */
+export function formatLitres(massKg: number): string {
+  const l = roundAbout(massKg / 1000) * 1000;
+  if (l >= 1000000) {
+    const m = l / 1000000;
+    return (m >= 10 ? m.toFixed(0) : m.toFixed(1)) + " million litres";
+  }
+  return groupThousands(l) + " litres";
+}
+
+/** "≈ 620,000 litres" */
+export function aboutLitresLine(kg: number): string {
+  return "≈ " + formatLitres(kg);
+}
+
 /** "≈ 620 tonnes of water" */
 export function aboutTonnesLine(kg: number): string {
   return "≈ " + groupThousands(roundAbout(kg / 1000)) + " tonnes of water";
@@ -398,12 +446,18 @@ export function formatHeight(m: number): string {
   return groupThousands(m) + " m";
 }
 
-/** 301,600 kg → "302 t"; ≥10,000 t → "12,000 t". */
-export function formatTonnes(kg: number): string {
+/** 301,600 kg → "302"; 9,500 kg → "9.5" (the number of tonnes, no unit). */
+export function tonnesNumber(kg: number): string {
   const t = kg / 1000;
-  if (t >= 100) return groupThousands(t) + " t";
-  if (t >= 10) return t.toFixed(0) + " t";
-  return t.toFixed(1) + " t";
+  if (t >= 100) return groupThousands(t);
+  if (t >= 10) return t.toFixed(0);
+  return t.toFixed(1);
+}
+
+/** 301,600 kg → "302 tonnes"; always the word, never "t". */
+export function formatTonnes(kg: number): string {
+  const n = tonnesNumber(kg);
+  return n + (n === "1.0" ? " tonne" : " tonnes");
 }
 
 export function formatRain(mm: number): string {

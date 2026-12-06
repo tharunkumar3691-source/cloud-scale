@@ -4,9 +4,9 @@ import {findSceneObjectByName, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {controller, has, markAll, near, reset} from "./CloudScaleLeafHelpers"
 
 /**
- * Squeeze it: after four marks on cloud A (620 t of water), the water becomes one
+ * Squeeze it: after four marks on cloud A (620 tonnes = 620,000 litres of water), the water becomes one
  * true-scale ball 10.6 m across, with droplets streaming in while it grows and a
- * two-line label under it. Undoing a mark hides it again.
+ * three-line label under it. Undoing a mark hides it again.
  */
 @component
 export class CloudScaleSqueezeScenario extends Scenario {
@@ -31,7 +31,9 @@ export class CloudScaleSqueezeScenario extends Scenario {
     await sleep(3000)
     const s = c.getState()
     expect(s.squeezeVisible).toBe(true)
-    has("Squeeze label", s.squeezeText, "620 t")
+    has("Squeeze label", s.squeezeText, "620 tonnes")
+    has("Squeeze label", s.squeezeText, "620,000 litres")
+    has("Squeeze label", s.squeezeText, "Olympic pool")
     has("Squeeze label", s.squeezeText, "10.6 m")
     near("ball diameter (cm)", s.squeezeDiameterCm, 1060)
     expect(s.glassVisible).toBe(false)

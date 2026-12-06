@@ -12,7 +12,7 @@ export class QaStormAndRange extends Scenario {
     await reset(c)
     await markAll(c, "A", 4)
     const fair = c.getState().measurement
-    has("panel range", c.getState().resultDetailText, "range 310 t to 1,240 t")
+    has("panel range", c.getState().resultDetailText, "range 310 to 1,240 tonnes")
     c.setCloudType("storm")
     await sleep(200)
     const st = c.getState().measurement

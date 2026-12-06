@@ -19,7 +19,7 @@
  */
 import {Vec3Like, countUpText} from "./Core/CloudMath"
 import {RGBA, MeshAccum, buildGlowDisc, buildRing} from "./CloudScaleMeshes"
-import {makeText} from "./CloudScaleUIText"
+import {makeLegible, makeText, setTextAlpha} from "./CloudScaleUIText"
 
 export interface MarkView {
   kind: "base" | "left" | "right" | "top"
@@ -185,10 +185,8 @@ export class CloudScaleMarks extends BaseScriptComponent {
         color: this.lineColor
       })
       t.depthTest = false
-      // A dark outline keeps the labels readable over bright cloud and sky.
-      t.outlineSettings.enabled = true
-      t.outlineSettings.size = 0.3
-      t.outlineSettings.fill.color = new vec4(0.02, 0.08, 0.16, 0.85)
+      // Outline + soft dark backing keep the labels readable over bright cloud, haze and sky.
+      makeLegible(t, {outline: 0.26, backing: 0.42, padX: 1.1, padY: 0.45})
       t.setRenderOrder(OVERLAY_RENDER_ORDER + 2)
       t.getSceneObject().enabled = false
       this.labels[k] = t
@@ -401,8 +399,8 @@ export class CloudScaleMarks extends BaseScriptComponent {
       const shown = countUpText(this.labelFinal[k] || "", easeOut((now - at) / COUNT_UP))
       if (t.text !== shown) t.text = shown
       const c = this.lineColor
-      t.textFill.color = new vec4(c.x, c.y, c.z, a)
-      t.outlineSettings.fill.color = new vec4(0.02, 0.08, 0.16, 0.85 * a)
+      t.textFill.color = new vec4(c.x, c.y, c.z, 1)
+      setTextAlpha(t, a)
     }
   }
 

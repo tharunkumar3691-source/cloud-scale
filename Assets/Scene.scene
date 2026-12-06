@@ -17,7 +17,7 @@
     - !<own> bbbf47a5-9273-424f-80f0-521371b505d4
     - !<own> 7431fe36-7e00-4bf5-b951-33feed7b7ad1
     - !<own> 7323de27-b6c5-48c6-b42f-164ff5fd0960
-    - !<own> 87b0a605-cf27-4765-9bce-b9c7b92dc190
+    - !<own> c9fbefda-1bc3-4005-bbf5-23ad52e895fc
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -140,22 +140,6 @@
     - !<own> 6a99bdcf-c194-46c1-ba16-945f1d48a1dd
   Components:
     []
-- !<ScriptComponent/0926f80a-c02c-47d5-8c92-a8126019d809>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/0a0e1d78-8246-4f5b-ab1a-fdc51837956d>
   PrefabRemaps:
     []
@@ -1493,21 +1477,6 @@
     - !<own> 1fc7fa3e-6910-4741-b8a7-1b6660a39a9d
   Components:
     - !<own> 28e05826-1521-46fa-a54c-80f2957ec80c
-- !<SceneObject/87b0a605-cf27-4765-9bce-b9c7b92dc190>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 0926f80a-c02c-47d5-8c92-a8126019d809
 - !<SceneObject/8a37ccea-96c4-49db-9a05-a9e01abfad09>
   PrefabRemaps:
     []
@@ -2261,6 +2230,22 @@
     []
   Components:
     []
+- !<ScriptComponent/bfdbd0fe-00c5-4f72-9b9d-36267dba61e9>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/c51ede61-3505-4562-9d2d-a4c171272465>
   PrefabRemaps:
     []
@@ -2309,6 +2294,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/c9fbefda-1bc3-4005-bbf5-23ad52e895fc>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> bfdbd0fe-00c5-4f72-9b9d-36267dba61e9
 - !<SceneObject/ca40734c-262f-48d3-affa-9f99cd2940f7>
   PrefabRemaps:
     []
@@ -2606,7 +2606,6 @@
   Enabled: true
   ScriptAsset: !<reference> c0069ee9-e738-474c-8177-6e545041b016
   ScriptInputsDefault:
-    panelColor: true
     elephantColor: true
   ScriptTypesDefault:
     {}
@@ -2614,10 +2613,10 @@
     "":
       glowMaterial: !<reference.Material> dfd51a38-44b5-466b-98a9-b647ac738110
       cardWidth: !<float> 24.000000
-      cardHeight: !<float> 21.000000
+      cardHeight: 23.400000
       buttonHeight: 2.800000
-      buttonTextSize: !<float> 26.000000
-      panelColor: !<Vec4> {x: 0.260000, y: 0.520000, z: 0.560000, w: 0.820000}
+      buttonTextSize: !<float> 36.000000
+      panelColor: !<Vec4> {x: 0.180000, y: 0.420000, z: 0.470000, w: 0.880000}
       elephantColor: !<Vec4> {x: 0.550000, y: 0.950000, z: 1.000000, w: 1.000000}
       promptColor: !<Vec4> {x: 0.800000, y: 0.960000, z: 1.000000, w: 1.000000}
   ScriptTypes:

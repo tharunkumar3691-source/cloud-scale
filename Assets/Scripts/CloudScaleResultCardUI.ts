@@ -17,7 +17,7 @@
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {BackPlate} from "UIKit.lspkg/Scripts/BackPlate"
 import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
-import {TextAlignment} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
+import {ElementContent, TextAlignment} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
 import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
 import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
 import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
@@ -62,7 +62,7 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   @input
   @hint("Panel height in cm")
   @widget(new SliderWidget(15, 32, 0.5))
-  cardHeight: number = 24.6
+  cardHeight: number = 26.8
 
   @input
   @hint("Button height in cm (targets should be at least 4 cm at 1 m → 4.4 cm at 110 cm)")
@@ -72,12 +72,12 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
   @input
   @hint("Label size on the buttons")
   @widget(new SliderWidget(24, 48, 1))
-  buttonTextSize: number = 30
+  buttonTextSize: number = 36
 
-  @input("vec4", "{0.26, 0.52, 0.56, 0.82}")
-  @hint("Panel colour (translucent teal, as in the concept video)")
+  @input("vec4", "{0.18, 0.42, 0.47, 0.88}")
+  @hint("Panel colour (deep translucent teal, so white text stands out over bright sky)")
   @widget(new ColorWidget())
-  panelColor: vec4 = new vec4(0.26, 0.52, 0.56, 0.82)
+  panelColor: vec4 = new vec4(0.18, 0.42, 0.47, 0.88)
 
   @input("vec4", "{0.55, 0.95, 1.0, 1.0}")
   @hint("Elephant icon colour")
@@ -137,19 +137,26 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     const innerW = this.cardWidth - pad * 2
     const col = this.makeFlex(content, FlexDirection.Column, this.cardWidth, this.cardHeight, 0.3, pad)
 
-    // Height budget (cm): 4.6 + 2.2 + 1.0 + 1.2 + 3 × buttonHeight + 6 gaps × 0.3 must fit cardHeight − 2 × pad.
-    this.bodyText = this.flexText(col, "ResultCardText", "", "Headline2", innerW, 4.6, "left", true)
-    // A thin dark edge keeps the white lines crisp on the translucent teal.
+    // Height budget (cm): 6.2 + 2.2 + 1.4 + 1.4 + 3 × buttonHeight + 6 gaps × 0.3 must fit cardHeight − 2 × pad.
+    // The big lines: "This cloud holds / ≈ 620 tonnes of water / ≈ 620,000 litres / ≈ 100 elephants".
+    this.bodyText = this.flexText(col, "ResultCardText", "", "Headline2", innerW, 6.2, "left", true)
+    // A dark edge keeps the white lines crisp on the translucent teal, over any background.
     this.bodyText.outlineSettings.enabled = true
-    this.bodyText.outlineSettings.size = 0.12
-    this.bodyText.outlineSettings.fill.color = new vec4(0.03, 0.14, 0.18, 0.7)
+    this.bodyText.outlineSettings.size = 0.2
+    this.bodyText.outlineSettings.fill.color = new vec4(0.02, 0.11, 0.15, 0.9)
     this.buildElephantRow(col, innerW, 2.2)
-    this.detailText = this.flexText(col, "ResultDetailText", "", "Caption", innerW, 1.0, "left")
-    this.detailText.size = 26
-    this.detailText.textFill.color = new vec4(1, 1, 1, 0.72)
-    this.promptText = this.flexText(col, "NextPromptText", "", "Callout", innerW, 1.2, "left")
-    this.promptText.size = 32
+    this.detailText = this.flexText(col, "ResultDetailText", "", "Caption", innerW, 1.4, "left")
+    this.detailText.size = 36
+    this.detailText.textFill.color = new vec4(1, 1, 1, 1)
+    this.detailText.outlineSettings.enabled = true
+    this.detailText.outlineSettings.size = 0.2
+    this.detailText.outlineSettings.fill.color = new vec4(0.02, 0.11, 0.15, 0.9)
+    this.promptText = this.flexText(col, "NextPromptText", "", "Callout", innerW, 1.4, "left")
+    this.promptText.size = 36
     this.promptText.textFill.color = this.promptColor
+    this.promptText.outlineSettings.enabled = true
+    this.promptText.outlineSettings.size = 0.18
+    this.promptText.outlineSettings.fill.color = new vec4(0.02, 0.11, 0.15, 0.9)
 
     const bw = (innerW - 2 * 0.6) / 3
     const row1 = this.flexRow(col, "ActionRow", innerW, this.buttonHeight)
@@ -389,23 +396,29 @@ export class CloudScaleResultCardUI extends BaseScriptComponent {
     const btn = so.createComponent(Button.getTypeName()) as Button
     btn.setTheme("System 3.0", toggle ? "Secondary" : "Primary")
     btn.size = new vec3(w, this.buttonHeight, 1)
-    addContentToElement(so, {text: label, textAlignment: TextAlignment.Center, textSize: this.buttonTextSize})
+    const content = addContentToElement(so, {text: label, textAlignment: TextAlignment.Center, textSize: this.buttonTextSize})
+    // Bright white labels (the theme's light grey vanished on the light teal faces).
+    content.useTextColorOverride = true
+    content.textColorOverride = new vec4(1, 1, 1, 1)
     if (toggle) btn.setIsToggleable(true)
     const item = so.createComponent(FlexItem.getTypeName()) as FlexItem
     item.overrideWidth = w
     item.overrideHeight = this.buttonHeight
-    btn.onInitialized.add(() => flattenButtonFaces(btn))
+    btn.onInitialized.add(() => {
+      flattenButtonFaces(btn)
+      boldButtonLabel(content)
+    })
     btn.onTriggerUp.add(() => onPress())
     return btn
   }
 }
 
-// Flat teal fills per state, to sit on the teal panel (light on purpose: dark reads as see-through on the additive display).
-const FACE_IDLE = new vec4(0.34, 0.6, 0.64, 1)
-const FACE_HOVER = new vec4(0.42, 0.7, 0.74, 1)
-const FACE_PRESSED = new vec4(0.5, 0.8, 0.84, 1)
-const FACE_ON = new vec4(0.2, 0.72, 0.82, 1)
-const FACE_ON_HOVER = new vec4(0.3, 0.8, 0.9, 1)
+// Flat teal fills per state, a step lighter than the panel (not dark: dark reads as see-through on the additive display).
+const FACE_IDLE = new vec4(0.27, 0.54, 0.59, 1)
+const FACE_HOVER = new vec4(0.36, 0.64, 0.69, 1)
+const FACE_PRESSED = new vec4(0.46, 0.75, 0.8, 1)
+const FACE_ON = new vec4(0.13, 0.66, 0.79, 1)
+const FACE_ON_HOVER = new vec4(0.24, 0.76, 0.88, 1)
 /**
  * Gives a Button flat, borderless faces. In the Lens Studio 5.25 preview the bordered
  * squircle material ("full" variant, also the Prism material) drops every pixel at
@@ -413,6 +426,16 @@ const FACE_ON_HOVER = new vec4(0.3, 0.8, 0.9, 1)
  * position. Without a border UIKit binds the lean "solid" variant (the one BackPlate
  * uses), which renders everywhere. Flat fills also read better on the additive display.
  */
+/** Bold, outlined button label so it reads on every face colour and background. */
+function boldButtonLabel(content: ElementContent): void {
+  const t = content.textComponent
+  if (!t) return
+  ;(t as Text & {weight?: number}).weight = 700
+  t.outlineSettings.enabled = true
+  t.outlineSettings.size = 0.2
+  t.outlineSettings.fill.color = new vec4(0.02, 0.13, 0.17, 0.92)
+}
+
 function flattenButtonFaces(btn: Button): void {
   const visual = btn.visual as any
   if (!visual || !visual.visualStates) return

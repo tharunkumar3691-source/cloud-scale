@@ -16,7 +16,7 @@ import {buildGlassShell, buildRainDrop, buildScaleTicks, buildWaterColumn} from 
 const DROP_COUNT = 26
 /** Seconds a drop takes to fall from the cloud to the beaker. */
 const DROP_FALL_SECONDS = 0.85
-import {makeText} from "./CloudScaleUIText"
+import {makeLegible, makeText, setTextAlpha} from "./CloudScaleUIText"
 
 const DIST = 80
 
@@ -121,7 +121,8 @@ export class CloudScaleGlassUI extends BaseScriptComponent {
         distanceCm: DIST,
         align: "left"
       })
-      t.size = 24
+      t.size = 30
+      makeLegible(t, {outline: 0.24, backing: 0.4, padX: 0.5, padY: 0.2})
       t.getSceneObject().getTransform().setLocalPosition(new vec3(r + 0.8 + 3, y, 0))
       this.texts.push(t)
     }
@@ -132,7 +133,8 @@ export class CloudScaleGlassUI extends BaseScriptComponent {
       distanceCm: DIST,
       align: "center"
     })
-    title.getSceneObject().getTransform().setLocalPosition(new vec3(0, h + 3.6, 0))
+    makeLegible(title, {outline: 0.22, backing: 0.42, padX: 0.9, padY: 0.3})
+    title.getSceneObject().getTransform().setLocalPosition(new vec3(0, h + 4.0, 0))
     this.texts.push(title)
     const mag = makeText(this.sceneObject, "MagnifyLabelText", "×100 so you can see it", {
       role: "Caption",
@@ -140,9 +142,11 @@ export class CloudScaleGlassUI extends BaseScriptComponent {
       heightCm: 1.2,
       distanceCm: DIST,
       align: "center",
-      color: new vec4(1, 0.93, 0.6, 1)
+      color: new vec4(1, 0.95, 0.72, 1)
     })
-    mag.getSceneObject().getTransform().setLocalPosition(new vec3(0, h + 1.8, 0))
+    mag.size = 34
+    makeLegible(mag, {outline: 0.24, backing: 0.42, padX: 0.8, padY: 0.28})
+    mag.getSceneObject().getTransform().setLocalPosition(new vec3(0, h + 1.9, 0))
     this.texts.push(mag)
     this.glassText = makeText(this.sceneObject, "GlassText", "", {
       role: "Headline2",
@@ -151,6 +155,7 @@ export class CloudScaleGlassUI extends BaseScriptComponent {
       distanceCm: DIST,
       align: "right"
     })
+    makeLegible(this.glassText, {outline: 0.22, backing: 0.42, padX: 0.8, padY: 0.3})
     this.glassText.getSceneObject().getTransform().setLocalPosition(new vec3(-r - 6.8, 0, 0))
     this.texts.push(this.glassText)
 
@@ -310,9 +315,6 @@ export class CloudScaleGlassUI extends BaseScriptComponent {
 
   private applyFade(): void {
     for (const m of this.mats) m.mainPass.baseColor = new vec4(1, 1, 1, this.fade)
-    for (const t of this.texts) {
-      const c = t.textFill.color
-      t.textFill.color = new vec4(c.x, c.y, c.z, this.fade)
-    }
+    for (const t of this.texts) setTextAlpha(t, this.fade)
   }
 }

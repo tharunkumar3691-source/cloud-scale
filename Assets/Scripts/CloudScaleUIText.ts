@@ -44,6 +44,55 @@ export interface TextOpts {
   wrap?: boolean
 }
 
+/** Deep navy used for outlines and soft backings behind free-floating text. */
+const SHADE = new vec4(0.02, 0.07, 0.13, 1)
+
+export interface LegibleOpts {
+  /** Outline thickness (0..1 of the glyph). */
+  outline?: number
+  /** Opacity of the soft rounded backing behind the text (0 = none). */
+  backing?: number
+  /** How far the backing reaches past the text, in cm (sideways, up/down). */
+  padX?: number
+  padY?: number
+}
+
+/**
+ * Keeps text readable over bright sky, cloud and rooftops: a dark outline plus a soft,
+ * rounded, see-through dark backing that hugs the words. On the glasses' additive
+ * display the dark parts simply vanish, so this only helps.
+ */
+export function makeLegible(t: Text, o: LegibleOpts = {}): void {
+  const backing = o.backing ?? 0.45
+  t.outlineSettings.enabled = true
+  t.outlineSettings.size = o.outline ?? 0.22
+  t.outlineSettings.fill.color = new vec4(SHADE.x, SHADE.y, SHADE.z, 0.92)
+  t.backgroundSettings.enabled = backing > 0
+  if (backing > 0) {
+    const px = o.padX ?? 0.9
+    const py = o.padY ?? 0.35
+    t.backgroundSettings.margins = Rect.create(px, px, py, py)
+    t.backgroundSettings.cornerRadius = 0.6
+    t.backgroundSettings.fill.color = new vec4(SHADE.x, SHADE.y, SHADE.z, backing)
+  }
+  ;(t as any).__legibleBacking = backing
+}
+
+/** Fades a text and its outline and backing (from makeLegible) together. */
+export function setTextAlpha(t: Text, a: number): void {
+  const c = t.textFill.color
+  t.textFill.color = new vec4(c.x, c.y, c.z, a)
+  if (t.outlineSettings.enabled) {
+    const oc = t.outlineSettings.fill.color
+    t.outlineSettings.fill.color = new vec4(oc.x, oc.y, oc.z, 0.92 * a)
+  }
+  const backing = (t as any).__legibleBacking as number | undefined
+  if (backing && t.backgroundSettings.enabled) {
+    const bc = t.backgroundSettings.fill.color
+    t.backgroundSettings.fill.color = new vec4(bc.x, bc.y, bc.z, backing * a)
+  }
+}
+
 /** Creates a named child SceneObject with a light, depth-tested Text sized to an explicit rect. */
 export function makeText(parent: SceneObject, name: string, text: string, o: TextOpts): Text {
   const so = global.scene.createSceneObject(name)

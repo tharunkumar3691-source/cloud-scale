@@ -145,7 +145,9 @@ test("preview layout puts clouds at 1/25 scale along true directions", () => {
 });
 
 test("formatting", () => {
-  assert.equal(CM.formatTonnes(301600), "302 t");
+  assert.equal(CM.formatTonnes(301600), "302 tonnes");
+  assert.equal(CM.formatTonnes(9500), "9.5 tonnes");
+  assert.equal(CM.tonnesNumber(1240000), "1,240");
   assert.equal(CM.formatLength(1600), "1.6 km");
   assert.equal(CM.formatLength(4800), "4.8 km");
   assert.equal(CM.roundAbout(103), 100);
@@ -156,14 +158,15 @@ test("formatting", () => {
   assert.equal(CM.NEXT_PROMPT.left, "Next: pinch the left edge");
 });
 
-test("squeeze it: cloud A's ~620 t of water is one ball ~10.6 m across", () => {
+test("squeeze it: cloud A's ~620 tonnes of water is one ball ~10.6 m across", () => {
   const m = CM.measure(marksA, 1250, "fair");
   const d = CM.waterBallDiameterM(m.waterKg);
   within(d, 10.6, 1, "ball diameter");
   // the ball really holds the water: (π/6) d³ × 1000 kg/m³ = mass
   within((Math.PI / 6) * d ** 3 * CM.WATER_DENSITY_KG_M3, m.waterKg, 0.001, "ball mass");
-  assert.equal(CM.squeezeLine(m.waterKg), "All 620 t of water in this cloud = a ball 10.6 m across");
-  assert.equal(CM.squeezeCompareLine(m.waterKg), "as tall as a 3-storey building");
+  assert.equal(CM.squeezeLine(m.waterKg), "All the water in this cloud: 620 tonnes = 620,000 litres");
+  assert.equal(CM.squeezePoolLine(m.waterKg), "about a quarter of an Olympic pool");
+  assert.equal(CM.squeezeCompareLine(m.waterKg), "= one ball 10.6 m across, as tall as a 3-storey building");
   within(CM.waterBallDiameterM(5200 * 1000), 21.5, 1, "5,200 t ball");
   assert.equal(CM.waterBallDiameterM(0), 0);
   assert.equal(CM.waterBallDiameterM(-5), 0);
@@ -177,4 +180,17 @@ test("count-up text keeps decimals and separators", () => {
   assert.equal(CM.countUpText("4.8 km away", 0), "0.0 km away");
   assert.equal(CM.countUpText("≈ 5,200 tonnes of water\n≈ 870 elephants", 0.5), "≈ 2,600 tonnes of water\n≈ 435 elephants");
   assert.equal(CM.countUpText("no numbers", 0.3), "no numbers");
+});
+
+test("litres: 1 kg of water is 1 litre, rounded like the tonnes", () => {
+  const m = CM.measure(marksA, 1250, "fair");
+  assert.equal(CM.aboutLitresLine(m.waterKg), "≈ 620,000 litres");
+  assert.equal(CM.formatLitres(5200 * 1000), "5.2 million litres");
+  assert.equal(CM.formatLitres(130 * 1000), "130,000 litres");
+  assert.equal(CM.formatLitres(12000 * 1000), "12 million litres");
+  assert.equal(CM.olympicPoolPhrase(1240 * 1000), "half an Olympic pool");
+  assert.equal(CM.olympicPoolPhrase(2480 * 1000), "about one Olympic pool");
+  assert.equal(CM.olympicPoolPhrase(5200 * 1000), "2 Olympic pools");
+  assert.equal(CM.squeezePoolLine(2480 * 1000), "about one Olympic pool");
+  assert.equal(CM.countUpText("≈ 620,000 litres", 0.5), "≈ 310,000 litres");
 });

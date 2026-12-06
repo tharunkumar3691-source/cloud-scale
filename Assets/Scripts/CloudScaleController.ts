@@ -272,7 +272,7 @@ export class CloudScaleController extends BaseScriptComponent {
       const left = this.markDir("left")
       const right = this.markDir("right")
       const halfDeg = left && right ? this.angleDeg(left, right) / 2 : 6
-      this.squeezeView.show(r.diameterM, r.line1, r.line2, baseDir, halfDeg)
+      this.squeezeView.show(r.diameterM, r.lines, baseDir, halfDeg)
       this.audio.playRain()
     }
     this.refreshResult()

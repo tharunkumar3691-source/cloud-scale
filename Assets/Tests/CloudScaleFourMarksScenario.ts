@@ -24,6 +24,7 @@ export class CloudScaleFourMarksScenario extends Scenario {
     near("elephants", m.elephants, 103)
     has("Result panel", s.resultCardText, "This cloud holds")
     has("Result panel", s.resultCardText, "≈ 620 tonnes of water")
+    has("Result panel", s.resultCardText, "≈ 620,000 litres")
     has("Result panel", s.resultCardText, "≈ 100 elephants")
     print("[CloudScaleLeaf] elephant icons: " + s.elephantIcons)
     expect(s.elephantIcons).toBe(7)

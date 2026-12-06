@@ -23,8 +23,15 @@ The Lens runs in the Lens Studio preview, no glasses needed:
 ## Try it in the preview
 1. Open `CloudScale.esproj` in Lens Studio 5.25 or later. The Preview should be SPECS 27, Interactive.
 2. Face forward when the Lens starts. The Air card is placed from your head direction at start.
-3. Click the middle of cloud A's flat bottom (a click acts as a pinch). Then click its left edge, right edge and top.
+3. Click the middle of cloud A's flat bottom (a click acts as a pinch). Then click its left edge, right edge and top. The middle of the base gives the video's "4.8 km away"; a click near its front or back edge reads about 2.9 to 4.1 km.
 4. Press **Rain it out**, **Squeeze it into one ball** or **Save** on the teal panel, or change the cloud type (Fair, Towering, Storm). Drag the dew point slider on the Air card. **Undo** steps back one mark.
+
+## Replay the video demo
+The demo video is one take of the Lens Studio preview, played by the demo director. To replay that exact sequence:
+1. In the Preview panel, switch the preview from Interactive to **Multimedia** (still image) and pick any image, for example a plain black one. In Interactive mode the preview steers the camera, so the director's camera shots don't apply.
+2. In the Scene Hierarchy, select **DemoDirector (recording only)** and tick **autoPlay** on its `CloudScaleDemoDirector` script.
+3. Refresh the preview. In about 38 seconds it plays the shots from the video: the cloud, the base mark, the left edge, right edge and top (the teal panel appears), Rain it out, then Squeeze it.
+4. Untick **autoPlay** and switch the preview back to Interactive when you're done. The demo director never runs on glasses.
 
 ## Project layout
 | Path | What it is |

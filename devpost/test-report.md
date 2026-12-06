@@ -1,9 +1,28 @@
 # Cloud Scale — QA test report
 
-- **Date:** 2026-12-04, with a redesign on 2026-12-05
+- **Date:** 2026-12-04, with a redesign on 2026-12-05 and new features on 2026-12-06
 - **Build:** CloudScale.esproj in Lens Studio 5.25, Specs target, Preview 1 (SPECS 27, Interactive)
+- **Current verdict (2026-12-06, Lens code as of commit bc532c2):** compile clean, no runtime errors, **LEAF 17/17 pass**, **Node 16/16 pass**. See the next section. The sections after it are the earlier history, with the numbers of their day.
 - **Verdict (before the redesign):** every automated test passes (16/16 LEAF, 13/13 Node). Manual inspection found 1 visual defect in the main demo shot and 2 minor layout issues. All 3 were fixed and verified on 2026-12-05 (see Fix status).
 - **Redesign to match the concept video (2026-12-05), verified in Lens Studio:** compile clean, no runtime errors or warnings, **LEAF 16/16 pass**, Node 13/13. Preview 1 captures match the video's layout (see the next section). Project saved.
+
+## Update (2026-12-06): Squeeze it, litres, clearer text
+What changed:
+- **Squeeze it:** a third row on the teal panel, "Squeeze it into one ball". All of cloud A's water (about 620 tonnes) becomes one true-scale ball of water, 10.6 m across, 75 m away beside the cloud. About 60 droplets stream from the cloud base along curved paths, stretch as they fall and merge into the ball, which settles with a small wobble. The label under the ball reads "All the water in this cloud: 620 tonnes = 620,000 litres / about a quarter of an Olympic pool / = one ball 10.6 m across, as tall as a 3-storey building". Undo hides the ball.
+- **Litres:** the panel now reads "This cloud holds / ≈ 620 tonnes of water / ≈ 620,000 litres / ≈ 100 elephants". The word is always "tonnes", never "t", in the panel and labels.
+- **Clearer text:** sky labels, panel text and button labels have a dark outline and a soft dark backing, so they stay readable on a bright sky. The panel is a deeper teal with larger text (36).
+- **Animated labels:** mark lines draw on, dots pop, and label numbers count up.
+- **Preview sky:** in the editor preview, cloud A is shown as an AI-generated sky photo, fixed in the world and lined up with cloud A's stand-in, so every angle stays true. It never shows on glasses.
+- **Demo director (recording only):** plays the demo by itself for a screen recording, placing marks through the same `markAtWorldPoint` code a pinch uses. It is off (`autoPlay` false) in the saved scene, and editor-only.
+
+| Check | Result |
+|---|---|
+| Node unit tests (`npm test`) | **16/16 pass.** New: Squeeze it (cloud A's ~620 tonnes is one ball ~10.6 m across), litres (1 kg of water is 1 litre, rounded like the tonnes), and count-up text keeps decimals and separators. |
+| TypeScript compile in Lens Studio | Clean. No runtime errors after a preview refresh. |
+| LEAF, all 17 scenarios in preview (run one at a time) | **17/17 pass** (c1–c6, qa01–qa11). |
+| c6-squeeze-it (new) | After four marks on cloud A: droplets are streaming while the ball grows; then the ball is shown, its label has "620 tonnes", "620,000 litres", "Olympic pool" and "10.6 m", the ball is 1,060 cm across, and the beaker is hidden. Undo hides the ball. **PASS** |
+| Visual check in Preview 1 (from the demo recording) | **PASS.** Labels and panel text are readable over the bright sky; the droplets fall and merge naturally; the ball and its three-line label are clear. |
+| Saved scene | DemoDirector `autoPlay` false, camera rotation (0, 0, 0), ResultCard `cardHeight` 23.4. Project saved. |
 
 ## Concept-video redesign (2026-12-05): status
 What changed is listed in `devpost/design-brief.md` under "Revision: concept video". In short: sample air 31 °C → cloud floor 1,250 m; cloud A 4.8 km away, 1.6 km wide, 925 m thick; one elephant is 6 t. There is a teal result panel with elephant icons, a cyan box with sky labels, and a 12 cm beaker with falling rain drops.
